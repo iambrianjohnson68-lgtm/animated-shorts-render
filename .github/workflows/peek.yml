@@ -1,0 +1,24 @@
+name: peek
+run-name: "peek ${{ inputs.run }} ${{ inputs.frames }}"
+on:
+  workflow_dispatch:
+    inputs:
+      run: {description: "run id with a final-* artifact", required: true}
+      frames: {description: "frame numbers, e.g. 562,563,564", required: true}
+      height: {description: "picture height in the row", default: "900"}
+permissions: {contents: read, actions: read}
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "final-*", path: v, merge-multiple: true, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}"}
+      - env: {F: "${{ inputs.frames }}", H: "${{ inputs.height }}"}
+        run: |
+          [[ "$F" =~ ^[0-9,]+$ && "$H" =~ ^[0-9]+$ ]] || exit 1
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          S=$(echo "$F" | tr ',' '\n' | sed 's/.*/eq(n\\,&)/' | paste -sd+); N=$(echo "$F" | tr ',' '\n' | wc -l); C=$((N<9?N:9))
+          ffmpeg -v error -y -i v/*.mp4 -vf "select='$S',scale=-2:$H,tile=${C}x$(((N+C-1)/C)):padding=4" -fps_mode vfr -frames:v 1 -q:v 2 peek.jpg
+      - uses: actions/upload-artifact@v4
+        with: {name: peek, path: peek.jpg, retention-days: 2}
