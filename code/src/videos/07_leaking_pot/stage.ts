@@ -1,0 +1,28 @@
+// 07 leaking pot - staging: every beat has an action and its result. Everyone stands on y = 0.
+import {TOTAL, shotAt, type V3} from '../../engine/core/clock';
+import {autoGaze} from '../../engine/core/staging';
+import {PersonP, seq} from '../../engine/chars/rig';
+import {TW, R, BHOLU, SETH, HERO_POT, SHINY, POLE, ROOM, QUEUE, T_SPARK, T_DARK, T_CHIP, sm} from './world';
+export {TOTAL, shotAt}; export type Stage = {people: PersonP[]; carts: any[]; extra: string[]; cars: any[]; meters: any[]; things: any; clock: number; nStoryCars: number};
+const L = (s: string, w: string, n = 1) => Math.round((TW(s, w, n) - R[s]) * 30), at = (s: string, t: number) => Math.round((t - R[s]) * 30);
+export const SERVE: V3 = [-2.72, 0, 0.0], KID: V3 = [-1.38, 0, 0.3], S2: V3 = [1.62, 0, -0.2], B2: V3 = [0.62, 0, -0.18];
+export function stage(f: number): Stage { const s = shotAt(f), lf = s.lf, t = f / 30, P: PersonP[] = [], n = s.name; const add = (who: any, p: V3, o: Partial<PersonP>) => P.push({who, p, act: 'idle', expr: 'neutral', ...o} as PersonP);
+  const eye = (p: V3, h = 1.1): V3 => [p[0], h, p[2]];
+  switch (n) {
+    case 'hook': add('bholu', [-2.85, 0, -0.55], {...seq(lf, [[0, 'idle', 'smirk'], [L(n, 'मटका') - 2, 'present', 'proud'], [L(n, 'ठंडा'), 'wink', 'wink']]), gaze: lf > L(n, 'ठंडा') ? 'cam' : HERO_POT}); break;
+    case 'bholu': add('bholu', BHOLU, {...seq(lf, [[0, 'type', 'happy'], [L(n, 'गीले') - 6, 'type', 'proud']]), gaze: lf < L(n, 'गीले') ? [BHOLU[0], 0.4, 0.2] : HERO_POT}); add('munna', [-1.05, 0, -0.75], {...seq(lf, [[0, 'idle', 'surprised'], [L(n, 'गीले'), 'point', 'surprised']]), gaze: HERO_POT}); break;
+    case 'seth': add('seth', SETH, {...seq(lf, [[0, 'type', 'grin'], [L(n, 'तेरे'), 'type', 'grin'], [L(n, 'मेरे'), 'type', 'smug']]), talk: true, gaze: lf < L(n, 'मेरे') ? eye(BHOLU) : 'cam'}); add('grahak', [1.62, 0, -0.75], {...seq(lf, [[0, 'idle', 'neutral'], [12, 'bounce', 'happy']]), gaze: eye(SETH)}); add('didi', [4.75, 0, -0.55], {...seq(lf, [[0, 'idle', 'happy'], [L(n, 'मेरे') + 4, 'point', 'surprised']]), gaze: [4.2, 0.8, -1.3]}); break;
+    case 'nodrop': add('seth', [2.62, 0, -0.55], {act: 'point', expr: 'smug', gaze: SHINY}); break;
+    case 'qyou': add('seth', SETH, {...seq(lf, [[0, 'type', 'smug'], [L(n, 'खरीदते'), 'type', 'wink']]), talk: lf < L(n, 'खरीदते'), gaze: 'cam'}); add('dadi', [4.05, 0, -0.45], {act: 'idle', expr: 'happy', gaze: [4.2, 0.8, -1.3]}); break;
+    case 'sold': { const q = L(n, 'भोलू'); if (lf < q) { add('seth', [2.35, 0, -0.85], {act: 'cheer', expr: 'grin', gaze: [3.5, 0.9, -0.4]}); for (const [i, w, x, z] of [[0, 'grahak', 3.05, -0.3], [1, 'didi', 3.95, -0.12], [2, 'dadi', 4.75, -0.4]] as const) { const u = sm((t - R.sold - 0.12 - i * 0.16) / 0.85); add(w, [x + 0.42 * u, 0, z + 0.32 * u], {act: 'type', expr: i === 1 ? 'happy' : 'grin', gaze: 'cam'}); } }
+      else add('bholu', [-2.75, 0, -0.3], {...seq(lf - q, [[0, 'slump', 'worried'], [12, 'slump', 'sad']]), gaze: [3, 0.7, 0]}); break; }
+    case 'power': { const z = at(n, T_SPARK), d = at(n, T_DARK); add('lineman', [1.12, 0, -0.85], {...seq(lf, [[0, 'idle', 'happy'], [z + 1, 'cheer', 'shock'], [d + 5, 'shrug', 'worried']]), gaze: [POLE[0], 4.6, POLE[2]]}); add('didi', [1.95, 0, -0.55], {...seq(lf, [[0, 'idle', 'happy'], [z + 3, 'cheer', 'shock']]), gaze: [POLE[0], 4.6, POLE[2]]}); add('grahak', [0.28, 0, -0.6], {...seq(lf, [[0, 'talk', 'happy'], [z + 2, 'bounce', 'shock'], [d + 4, 'idle', 'worried']]), gaze: [POLE[0], 4.6, POLE[2]]}); break; }
+    case 'qfridge': add('munna', [ROOM.x + 0.02, 0, ROOM.z - 0.3], {...seq(lf, [[0, 'slump', 'shock'], [L(n, 'बंद') - 2, 'shrug', 'worried']]), sweat: true, gaze: lf < L(n, 'बंद') ? [ROOM.x + 0.7, 1, ROOM.z - 1] : 'cam'}); add('dadi', [ROOM.x - 0.95, 0, ROOM.z - 0.45], {act: 'tired', expr: 'tired', sweat: true, gaze: [ROOM.x + 0.6, 1, ROOM.z - 1]}); break;
+    case 'hot': add('seth', SETH, {...seq(lf, [[0, 'type', 'smug'], [L(n, 'गरम') - 3, 'type', 'shock']]), gaze: [SETH[0], 0.5, 0.4], sweat: lf > L(n, 'गरम')}); add('grahak', [1.75, 0, -0.55], {...seq(lf, [[0, 'idle', 'neutral'], [L(n, 'गरम') + 1, 'cheer', 'shock']]), gaze: [SETH[0], 0.6, 0]}); break;
+    case 'cold': add('bholu', SERVE, {...seq(lf, [[0, 'present', 'happy'], [L(n, 'एकदम'), 'proud', 'proud']]), gaze: eye(KID, 0.7)}); add('munna', KID, {...seq(lf, [[0, 'phone', 'surprised'], [L(n, 'एकदम') - 4, 'phone', 'closed'], [L(n, 'ठंडा') + 3, 'cheer', 'grin']]), gaze: lf < L(n, 'एकदम') ? HERO_POT : 'cam'}); break;
+    case 'sweat': add('munna', KID, {...seq(lf, [[0, 'shrug', 'surprised'], [L(n, 'देखिए') - 2, 'phone', 'happy'], [L(n, 'सूखता') - 2, 'phone', 'surprised'], [L(n, 'शरीर'), 'phone', 'closed'], [L(n, 'ठंडा') + 2, 'phone', 'grin']]), gaze: 'cam'}); break;
+    case 'potsweat': add('bholu', SERVE, {act: 'present', expr: 'proud', gaze: HERO_POT}); break;
+    case 'line': { add('munna', [-3.35, 0, -0.5], {act: 'bounce', expr: 'grin', gaze: eye(SERVE)}); add('bholu', SERVE, {act: 'present', expr: 'grin', gaze: [-1.5, 0.8, 0]}); const E: any[] = [['dadi', 'happy', 'idle'], ['didi', 'happy', 'idle'], ['grahak', 'tired', 'tired'], ['lineman', 'worried', 'think'], ['seth', 'sad', 'type']]; E.forEach(([w, e, a], i) => add(w, QUEUE[i], i === 4 ? {...seq(lf, [[0, 'type', 'sad'], [L(n, 'पीछे'), 'type', 'worried'], [L(n, 'वही') + 3, 'type', 'fake']]), sweat: true, gaze: lf > L(n, 'वही') ? 'cam' : eye(QUEUE[0])} : {act: a, expr: e, gaze: eye(SERVE)})); break; }
+    case 'end': { const c = at(n, T_CHIP); add('seth', S2, {...seq(lf, [[0, 'type', 'smug'], [c + 3, 'type', 'shock'], [c + 34, 'type', 'sad']]), gaze: [S2[0], 0.45, 0.3]}); break; }
+  }
+  autoGaze(P, []); return {people: P, carts: [], extra: [], cars: [], meters: [], things: {}, clock: 0, nStoryCars: 0}; }

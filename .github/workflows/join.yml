@@ -1,0 +1,28 @@
+name: join
+run-name: "join ${{ inputs.video }} from ${{ inputs.from }} + ${{ inputs.redo_run }}"
+on:
+  workflow_dispatch:
+    inputs:
+      video: {description: "story folder", default: "07_leaking_pot"}
+      from: {description: "run id with the 20 full HD parts", required: true}
+      redo_run: {description: "run id with the redone ranges (its parts win)", required: true}
+permissions: {contents: read, actions: read}
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {V: "${{ inputs.video }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "chunk-*", path: old, merge-multiple: true, run-id: "${{ inputs.from }}", github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "chunk-r*", path: redo, merge-multiple: true, run-id: "${{ inputs.redo_run }}", github-token: "${{ github.token }}"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          L=$(sed -n 's/.*OLD_TOTAL = \([0-9]*\).*/\1/p' "code/src/videos/$V/timeline.ts" | head -1)
+          python3 code/tools/join_chunks.py "${V}_Video.mp4" 1080x1920 "code/public/$V/mix.wav" 0 $((L-1)) old redo
+      - uses: actions/upload-artifact@v4
+        with: {name: "final-${{ inputs.video }}-Video", path: "*.mp4", retention-days: 14}
+      - name: check every frame for black patches and frozen stretches
+        run: pip install -q numpy && python code/tools/check_black.py "${V}_Video.mp4" && python code/tools/check_freeze.py "${V}_Video.mp4"

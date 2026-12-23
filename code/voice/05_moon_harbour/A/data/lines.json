@@ -1,0 +1,127 @@
+{
+ "duration": 43.191,
+ "voice": "am_michael",
+ "speed": 1.3,
+ "lines": [
+  {
+   "i": 0,
+   "text": "The Moon vanished, so he emptied the harbour.",
+   "start": 0.1,
+   "end": 2.027
+  },
+  {
+   "i": 1,
+   "text": "You see, ships here can only cross the sandbar at high tide.",
+   "start": 2.147,
+   "end": 4.893
+  },
+  {
+   "i": 2,
+   "text": "Seen the Moon this week?",
+   "start": 5.013,
+   "end": 6.049
+  },
+  {
+   "i": 3,
+   "text": "The captains never look either.",
+   "start": 6.169,
+   "end": 7.524
+  },
+  {
+   "i": 4,
+   "text": "\"It's a nightlight, not an anchor!\"",
+   "start": 7.644,
+   "end": 9.037
+  },
+  {
+   "i": 5,
+   "text": "\"Sail out in pitch black?\"",
+   "start": 9.157,
+   "end": 10.424
+  },
+  {
+   "i": 6,
+   "text": "Only three ships go.",
+   "start": 10.544,
+   "end": 11.639
+  },
+  {
+   "i": 7,
+   "text": "Would you sail blind on a hunch?",
+   "start": 11.759,
+   "end": 13.133
+  },
+  {
+   "i": 8,
+   "text": "The first one scrapes the rocks.",
+   "start": 13.253,
+   "end": 14.627
+  },
+  {
+   "i": 9,
+   "text": "At dawn, the low tide is the highest ever.",
+   "start": 14.747,
+   "end": 16.692
+  },
+  {
+   "i": 10,
+   "text": "\"More water, not less!\"",
+   "start": 16.812,
+   "end": 17.877
+  },
+  {
+   "i": 11,
+   "text": "Ever lost a sandcastle to the tide?",
+   "start": 17.997,
+   "end": 19.638
+  },
+  {
+   "i": 12,
+   "text": "Not anymore. The noon tide barely covers the sandbar. The evening tide doesn't. By morning, the sandbar is a beach.",
+   "start": 19.758,
+   "end": 26.189
+  },
+  {
+   "i": 13,
+   "text": "So what was lifting all that water?",
+   "start": 26.309,
+   "end": 27.772
+  },
+  {
+   "i": 14,
+   "text": "You see, the Moon tugs the ocean like a hand lifting a bedsheet. That bump is high tide.",
+   "start": 27.892,
+   "end": 32.25
+  },
+  {
+   "i": 15,
+   "text": "Guess how hard the Sun pulls?",
+   "start": 32.37,
+   "end": 33.705
+  },
+  {
+   "i": 16,
+   "text": "Less than half as hard. Without the Moon, the bump shrinks to a third.",
+   "start": 33.825,
+   "end": 37.125
+  },
+  {
+   "i": 17,
+   "text": "And the ships that laughed?",
+   "start": 37.245,
+   "end": 38.321
+  },
+  {
+   "i": 18,
+   "text": "Still behind the sandbar. Going nowhere.",
+   "start": 38.441,
+   "end": 40.471
+  },
+  {
+   "i": 19,
+   "text": "The only ships that ever left sailed in the dark.",
+   "start": 40.591,
+   "end": 42.771
+  }
+ ]
+}

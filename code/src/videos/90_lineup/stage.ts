@@ -1,0 +1,3 @@
+import {TOTAL, shotAt} from '../../engine/core/clock'; export {TOTAL, shotAt};
+export type Stage = any; const A: any[] = [['bholu', 'proud'], ['seth', 'smug'], ['dadi', 'happy'], ['munna', 'grin'], ['grahak', 'worried'], ['didi', 'surprised'], ['lineman', 'neutral']];
+export function stage(f: number): Stage { const n = shotAt(f).name; return {people: A.map(([who, expr], i) => ({who, expr, p: [(i - 3) * 0.95, 0, 0], act: i === 1 ? 'proud' : i === 5 ? 'shrug' : 'idle', view: n === 'c' ? (i % 2 ? 'side' : 'back') : 'front', gaze: 'cam'})), carts: [], extra: [], cars: [], meters: [], things: {}, clock: 0, nStoryCars: 0}; }

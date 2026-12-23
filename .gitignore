@@ -1,0 +1,20 @@
+node_modules/
+out/
+renders/
+assets/
+code/assets/
+*.tgz
+.env*
+.impeccable/
+__pycache__/
+code/voice/**/original.audio
+code/voice/**/*.wav
+code/voice/**/*.mp3
+
+archive/**/*.mp4
+
+# working notes and version archive stay on the PC; this repo is public
+/CLAUDE.md
+/HANDOFF.md
+/.claude/
+/archive/

@@ -1,0 +1,71 @@
+name: render
+run-name: "${{ inputs.video }} ${{ inputs.comp }} (${{ inputs.frames || 'all' }})"
+on:
+  workflow_dispatch:
+    inputs:
+      video: {description: "story folder", default: "07_leaking_pot"}
+      comp: {description: "Preview = 540x960, Video = 1080x1920", default: "Preview", type: choice, options: [Preview, Video]}
+      chunks: {description: "parallel machines (1-20)", default: "10"}
+      ss: {description: "supersampling: 2 = render at double size, then reduce (sharp)", default: "2", type: choice, options: ["1", "2"]}
+      frames: {description: "optional first-last, e.g. 0-299", default: ""}
+      redo: {description: "re-render only these ranges, e.g. 136-136,1050-1068, and patch them into run 'from'", default: ""}
+      from: {description: "run id whose finished chunks are reused with redo", default: ""}
+permissions: {contents: read, actions: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: {m: "${{ steps.p.outputs.m }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env: {V: "${{ inputs.video }}", N: "${{ inputs.chunks }}", F: "${{ inputs.frames }}", D: "${{ inputs.redo }}"}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, math, os, re
+          v = os.environ['V']; assert re.fullmatch(r'[\w-]+', v)
+          total = int(re.search(r'OLD_TOTAL = (\d+)', open(f'code/src/videos/{v}/timeline.ts', encoding='utf-8').read()).group(1))
+          if os.environ['D']:
+              L = [tuple(map(int, x.split('-'))) for x in os.environ['D'].split(',')]; assert len(L) <= 20 and all(0 <= x <= y < total for x, y in L)
+              print('m=' + json.dumps([{'i': f'r{x:05d}', 'r': f'{x}-{y}'} for x, y in L])); raise SystemExit
+          f = os.environ['F']; a, b = (map(int, f.split('-')) if re.fullmatch(r'\d+-\d+', f) else (0, total - 1)); b = min(b, total - 1)
+          n = max(1, min(20, int(os.environ['N']))); s = math.ceil((b - a + 1) / n)
+          print('m=' + json.dumps([{'i': f'{k:02d}', 'r': f'{x}-{min(b, x + s - 1)}'} for k, x in enumerate(range(a, b + 1, s))]))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy: {fail-fast: false, matrix: {c: "${{ fromJSON(needs.plan.outputs.m) }}"}}
+    defaults: {run: {working-directory: code}}
+    env: {VIDEO: "${{ inputs.video }}", COMP: "${{ inputs.comp }}", SS: "${{ inputs.ss }}", R: "${{ matrix.c.r }}", I: "${{ matrix.c.i }}", REMOTION_LOOK: full, REMOTION_GL: swangle}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: code/package-lock.json}
+      - run: npm ci --no-audit --no-fund
+      - run: npx remotion browser ensure
+      - run: npx remotion render src/index.ts "$COMP" "out/c$I.mp4" --frames="$R" --muted --codec h264 --crf 12 --scale="$SS" --concurrency=$([ "$SS" = 2 ] && echo 2 || nproc) --timeout=400000
+      - uses: actions/upload-artifact@v4
+        with: {name: "chunk-${{ matrix.c.i }}", path: "code/out/c*.mp4", retention-days: 3}
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {V: "${{ inputs.video }}", COMP: "${{ inputs.comp }}", F: "${{ inputs.frames }}", D: "${{ inputs.redo }}", CHUNKS: "${{ inputs.redo != '' && '20' || inputs.chunks }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "chunk-*", path: ch, merge-multiple: true}
+      - if: inputs.redo != ''
+        uses: actions/download-artifact@v4
+        with: {pattern: "chunk-*", path: old, merge-multiple: true, run-id: "${{ inputs.from }}", github-token: "${{ github.token }}"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          L=$(sed -n 's/.*OLD_TOTAL = \([0-9]*\).*/\1/p' "code/src/videos/$V/timeline.ts" | head -1); A=0; B=$((L-1)); case "$F" in *-*) A=${F%-*}; B=${F#*-};; esac
+          python3 code/tools/join_chunks.py "${V}_${COMP}.mp4" "$([ "$COMP" = Video ] && echo 1080x1920 || echo 540x960)" "code/public/$V/mix.wav" "$A" "$B" $([ -n "$D" ] && echo "old ch" || echo ch)
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames,color_space:format=duration -of default=nw=1 "${V}_${COMP}.mp4"
+      - uses: actions/upload-artifact@v4
+        with: {name: "final-${{ inputs.video }}-${{ inputs.comp }}", path: "*.mp4", retention-days: 14}
+      - name: check every frame for black patches and frozen stretches
+        run: pip install -q numpy && python code/tools/check_black.py "${V}_${COMP}.mp4" && python code/tools/check_freeze.py "${V}_${COMP}.mp4"

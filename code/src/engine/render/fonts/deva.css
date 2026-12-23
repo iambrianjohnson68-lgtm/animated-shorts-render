@@ -1,0 +1,11 @@
+/* ENGINE v3.2: Devanagari captions. Archivo Black has no Hindi glyphs, so Hindi falls through to this face (Noto Sans
+   Devanagari Black, SIL Open Font License, copied from the user's installed fonts). Latin text is unaffected. */
+@font-face {
+  font-family: 'CapDeva';
+  src: url('./NotoSansDevanagari-Black.ttf') format('truetype');
+  font-weight: 400;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+20B9, U+25CC, U+A8E0-A8FF;
+}
+/* ENGINE v4: Poppins (SIL OFL) covers Latin + Devanagari: stacked keyword subtitles and painted shop signs */
+@font-face { font-family: 'CapPop'; src: url('./Poppins-ExtraBold.ttf') format('truetype'); font-weight: 800; }
+@font-face { font-family: 'CapPop'; src: url('./Poppins-Bold.ttf') format('truetype'); font-weight: 700; }

@@ -1,0 +1,70 @@
+{
+ "title": "The Night the Moon Vanished",
+ "voice": "am_michael",
+ "lead": 0.1,
+ "outro": 0.3,
+ "speed": 1.3,
+ "gap": 0.12,
+ "lines": [
+  {
+   "text": "The Moon vanished, so he emptied the harbour."
+  },
+  {
+   "text": "You see, ships here can only cross the sandbar at high tide."
+  },
+  {
+   "text": "Seen the Moon this week?"
+  },
+  {
+   "text": "The captains never look either."
+  },
+  {
+   "text": "\"It's a nightlight, not an anchor!\""
+  },
+  {
+   "text": "\"Sail out in pitch black?\""
+  },
+  {
+   "text": "Only three ships go."
+  },
+  {
+   "text": "Would you sail blind on a hunch?"
+  },
+  {
+   "text": "The first one scrapes the rocks."
+  },
+  {
+   "text": "At dawn, the low tide is the highest ever."
+  },
+  {
+   "text": "\"More water, not less!\""
+  },
+  {
+   "text": "Ever lost a sandcastle to the tide?"
+  },
+  {
+   "text": "Not anymore. The noon tide barely covers the sandbar. The evening tide doesn't. By morning, the sandbar is a beach."
+  },
+  {
+   "text": "So what was lifting all that water?"
+  },
+  {
+   "text": "You see, the Moon tugs the ocean like a hand lifting a bedsheet. That bump is high tide."
+  },
+  {
+   "text": "Guess how hard the Sun pulls?"
+  },
+  {
+   "text": "Less than half as hard. Without the Moon, the bump shrinks to a third."
+  },
+  {
+   "text": "And the ships that laughed?"
+  },
+  {
+   "text": "Still behind the sandbar. Going nowhere."
+  },
+  {
+   "text": "The only ships that ever left sailed in the dark."
+  }
+ ]
+}

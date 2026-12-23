@@ -1,0 +1,289 @@
+{
+ "title": "The Night the Moon Vanished",
+ "voice": "am_michael",
+ "speed": 1.28,
+ "lead": 0.1,
+ "outro": 0.3,
+ "gap": 0.05,
+ "sources": [
+  "PBS Star Gazers: without the Moon, Sun tides less than half as strong.",
+  "PopSci / M. Siegler: tides about one third of current fluctuation without the Moon.",
+  "PopSci: nights significantly darker without the Moon.",
+  "Tidal ports (Kandla, Kolkata); Gulf of Khambhat ~11 m range; 2011 supermoon low tide marooned five ships (UK Coastguard, Live Science)."
+ ],
+ "lines": [
+  {
+   "text": "The Moon vanished, so he emptied the harbour.",
+   "parts": [
+    {
+     "say": "The Moon vanished,",
+     "speed": 1.242,
+     "pitch": 0,
+     "pause": 0.084
+    },
+    {
+     "say": "so he emptied the harbour.",
+     "speed": 1.28,
+     "gain": 1.08,
+     "pause": 0.0
+    }
+   ],
+   "pitch": 0.4,
+   "energy": 0.25
+  },
+  {
+   "text": "You see, ships here can only cross the sandbar at high tide.",
+   "breath": true,
+   "pre": 0.052,
+   "parts": [
+    {
+     "say": "You see,",
+     "speed": 1.092,
+     "pause": 0.084
+    },
+    {
+     "say": "ships here can only cross the sandbar",
+     "speed": 1.28
+    },
+    {
+     "say": "at high tide.",
+     "speed": 1.166,
+     "gain": 1.08,
+     "pause": 0.0
+    }
+   ]
+  },
+  {
+   "text": "Seen the Moon this week?",
+   "speed": 1.188,
+   "pitch": 1.5,
+   "energy": 0.45,
+   "pre": 0.117,
+   "gain": 1.05
+  },
+  {
+   "text": "The captains never look either.",
+   "speed": 1.28,
+   "gain": 0.95
+  },
+  {
+   "text": "\"It's a nightlight, not an anchor!\"",
+   "voice": "am_puck",
+   "speed": 1.28,
+   "pitch": 1.2,
+   "gain": 1.08,
+   "pre": 0.033,
+   "say": "It's a nightlight... not an anchor!"
+  },
+  {
+   "text": "\"Sail out in pitch black?\"",
+   "voice": "am_fenrir",
+   "speed": 1.188,
+   "pitch": -0.5,
+   "gain": 1.05,
+   "pre": 0.033
+  },
+  {
+   "text": "Only three ships go.",
+   "speed": 1.04,
+   "pitch": -0.8,
+   "pre": 0.13,
+   "gain": 1.05
+  },
+  {
+   "text": "Would you sail blind on a hunch?",
+   "speed": 1.21,
+   "pitch": 1.2,
+   "energy": 0.4,
+   "pre": 0.143,
+   "breath": true,
+   "gain": 1.05
+  },
+  {
+   "text": "The first one scrapes the rocks.",
+   "speed": 1.274,
+   "pitch": -0.6,
+   "gain": 1.08
+  },
+  {
+   "text": "At dawn, the low tide is the highest ever.",
+   "pre": 0.078,
+   "clause": 0.14,
+   "parts": [
+    {
+     "say": "At dawn,",
+     "speed": 1.21,
+     "pause": 0.07
+    },
+    {
+     "say": "the low tide is the highest ever.",
+     "speed": 1.28,
+     "gain": 1.05,
+     "pause": 0.0
+    }
+   ],
+   "pitch": 0.5,
+   "energy": 0.3
+  },
+  {
+   "text": "\"More water, not less!\"",
+   "voice": "am_puck",
+   "speed": 1.242,
+   "pitch": 1.5,
+   "gain": 1.1,
+   "pre": 0.033
+  },
+  {
+   "text": "Ever lost a sandcastle to the tide?",
+   "speed": 1.21,
+   "pitch": 1.2,
+   "energy": 0.4,
+   "pre": 0.143,
+   "breath": true,
+   "gain": 1.05
+  },
+  {
+   "text": "Not anymore. The noon tide barely covers the sandbar. The evening tide doesn't. By morning, the sandbar is a beach.",
+   "clause": 0.1,
+   "parts": [
+    {
+     "say": "Not anymore.",
+     "speed": 1.04,
+     "pitch": -0.8,
+     "gain": 1.08,
+     "pause": 0.14
+    },
+    {
+     "say": "The noon tide barely covers the sandbar.",
+     "speed": 1.28,
+     "pause": 0.084
+    },
+    {
+     "say": "The evening tide doesn't.",
+     "speed": 1.28,
+     "pause": 0.098
+    },
+    {
+     "say": "By morning... the sandbar is a beach.",
+     "speed": 1.092,
+     "gain": 1.1,
+     "pause": 0.0
+    }
+   ]
+  },
+  {
+   "text": "So what was lifting all that water?",
+   "speed": 1.188,
+   "pitch": 1.5,
+   "energy": 0.45,
+   "pre": 0.163,
+   "breath": true,
+   "gain": 1.05
+  },
+  {
+   "text": "You see, the Moon tugs the ocean like a hand lifting a bedsheet. That bump is high tide.",
+   "clause": 0.12,
+   "parts": [
+    {
+     "say": "You see,",
+     "speed": 1.092,
+     "pause": 0.084
+    },
+    {
+     "say": "the Moon tugs the ocean",
+     "speed": 1.28
+    },
+    {
+     "say": "like a hand lifting a bedsheet.",
+     "speed": 1.242,
+     "pause": 0.105
+    },
+    {
+     "say": "That bump... is high tide.",
+     "speed": 1.092,
+     "gain": 1.08,
+     "pause": 0.0
+    }
+   ],
+   "energy": 0.2
+  },
+  {
+   "text": "Guess how hard the Sun pulls?",
+   "speed": 1.21,
+   "pitch": 1.5,
+   "energy": 0.45,
+   "pre": 0.13,
+   "gain": 1.05
+  },
+  {
+   "text": "Less than half as hard. Without the Moon, the bump shrinks to a third.",
+   "parts": [
+    {
+     "say": "Less than half as hard.",
+     "speed": 1.188,
+     "pause": 0.112
+    },
+    {
+     "say": "Without the Moon,",
+     "speed": 1.28,
+     "pause": 0.056
+    },
+    {
+     "say": "the bump shrinks... to a third.",
+     "speed": 1.061,
+     "gain": 1.1,
+     "pause": 0.0
+    }
+   ],
+   "pitch": -0.5
+  },
+  {
+   "text": "And the ships that laughed?",
+   "speed": 1.166,
+   "pitch": 1.2,
+   "energy": 0.5,
+   "pre": 0.195,
+   "breath": true,
+   "gain": 1.05
+  },
+  {
+   "text": "Still behind the sandbar. Going nowhere.",
+   "clause": 0.14,
+   "parts": [
+    {
+     "say": "Still behind the sandbar.",
+     "speed": 1.21,
+     "pause": 0.105
+    },
+    {
+     "say": "Going nowhere.",
+     "speed": 0.988,
+     "gain": 1.05,
+     "pause": 0.0
+    }
+   ],
+   "pitch": -0.6
+  },
+  {
+   "text": "The only ships that ever left sailed in the dark.",
+   "pre": 0.195,
+   "breath": true,
+   "parts": [
+    {
+     "say": "The only ships that ever left",
+     "speed": 1.166,
+     "pause": 0.084
+    },
+    {
+     "say": "sailed in the dark.",
+     "speed": 0.936,
+     "gain": 1.12,
+     "pause": 0.0
+    }
+   ],
+   "pitch": -1.0
+  }
+ ],
+ "room": 0.1,
+ "vary": 0.02
+}
