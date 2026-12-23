@@ -18,7 +18,7 @@ const skyMat = () => new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite:
   vec3 c=mix(mix(day,dawn,uDawn),dk,uDusk);
   vec2 q=d.xz/(d.y+.11);float cd=den(q)*smoothstep(.012,.12,d.y);vec2 lq=normalize(uSun.xz+1e-4)*.42;float sh=den(q+lq);float lit=clamp(1.15-sh*.95+pow(s,5.)*.8,0.,1.6);
   vec3 cw=mix(vec3(.24,.30,.40),vec3(.92,.88,.82),lit);cw=mix(cw,mix(vec3(.17,.12,.20),vec3(.86,.38,.17),lit),uDawn);cw=mix(cw,mix(vec3(.12,.06,.15),vec3(1.20,.38,.15),lit*side*1.1),uDusk);c=mix(c,cw,cd*(.95-.45*uHeat));
-  vec3 sc=mix(mix(vec3(1.,.95,.82),vec3(1.3,.86,.46),uDawn),vec3(1.6,.62,.22),uDusk);float vis=1.-cd*.75;c+=sc*(smoothstep(.99925,.99955,s)*8.*vis+pow(s,300.)*.8*vis+pow(s,40.)*.12+pow(s,6.)*.035);
+  vec3 sc=mix(mix(vec3(1.,.95,.82),vec3(1.3,.86,.46),uDawn),vec3(1.6,.62,.22),uDusk);float vis=1.-cd*.75;c+=sc*(smoothstep(.99945,.99990,s)*7.*vis+pow(s,300.)*.8*vis+pow(s,40.)*.12+pow(s,6.)*.035);
   vec3 st=floor(d*190.);float tw=h13(st);c+=step(.9968,tw)*vec3(.9,.95,1.)*smoothstep(.15,.5,d.y)*uDusk*(.5+.5*sin(uTime*3.+tw*900.))*(1.-cd);gl_FragColor=vec4(c,1.);}`});
 // ---------- trees: branches + leaf cards ----------
 const leafG = (() => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.quadraticCurveTo(0.24, -0.1, 0, 0.5); s.quadraticCurveTo(-0.24, -0.1, 0, -0.5); return new THREE.ShapeGeometry(s, 4); })();
@@ -39,7 +39,7 @@ export const makeVillage = () => { const inst = (g: THREE.BufferGeometry, m: THR
   const hill = (seed: number, r: number, h: number) => { const N = 120, v: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, y = h * (0.35 + 0.4 * Math.abs(Math.sin(a * 3 + seed)) + 0.25 * Math.abs(Math.sin(a * 7.3 + seed * 2)) + 0.08 * Math.sin(a * 23 + seed)); v.push(Math.cos(a) * r, -1, Math.sin(a) * r, Math.cos(a) * (r + h * 2), y, Math.sin(a) * (r + h * 2)); if (i < N) { const o = i * 2; ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
   const shikhara = new THREE.LatheGeometry([[2.5, 0], [2.6, 0.5], [2.35, 0.7], [2.35, 2.6], [2.6, 2.8], [2.3, 3.0], [2.2, 4.4], [1.9, 6.0], [1.4, 7.6], [0.8, 8.9], [0.62, 9.1], [1.05, 9.35], [0.98, 9.75], [0.5, 9.9], [0.26, 10.4], [0.05, 11.0], [0.001, 11.4]].map(([a, b]) => new THREE.Vector2(a, b)), 16);
   const rays = Array.from({length: 7}, () => new THREE.MeshBasicMaterial({map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffe2ae', opacity: 0, side: THREE.DoubleSide, fog: false}));
-  return {M, walls, trees, spots, stones, tufts, sky: new THREE.Mesh(new THREE.SphereGeometry(300, 48, 32), skyMat()), hills: [hill(0.4, 130, 15), hill(2.1, 170, 26)], shikhara, rays}; };
+  return {M, walls, trees, spots, stones, tufts, sky: new THREE.Mesh(new THREE.SphereGeometry(300, 48, 32), skyMat()), hills: [hill(0.4, 128, 15), hill(2.1, 168, 26)], shikhara, rays}; };
 /** 1 at sunrise, 0 when the sun is up */
 export const dawnOf = (el: number) => 1 - seg(el, 0.26, 0.7);
 export type VilD = ReturnType<typeof makeVillage>;
