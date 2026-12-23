@@ -21,6 +21,10 @@ for i in range(2, n):
 j = min(range(len(big)), key=lambda q: C[n-1][q] + 4 * abs(talk(big[q][1], D - .1) * rate / L[-1] - 1)); pick = [0] * n
 for i in range(n - 1, 0, -1): pick[i] = j; j = B[i][j]
 T0 = [0.0] + [big[pick[i]][1] for i in range(1, n)]; T1 = [big[pick[i]][0] for i in range(1, n)] + [D - 0.12]; fixed = 0
+# optional 4th argument {"first word": seconds}: the sentence opens with a laugh or breath, its first word starts later (read off the waveform)
+LATE = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
+for i, a in enumerate(st):
+    if W[a]['w'].strip('",') in LATE and abs(LATE[W[a]['w'].strip('",')] - T0[i]) < 1.5: T0[i] = LATE[W[a]['w'].strip('",')]
 from itertools import combinations
 def spread(w, lo, hi):   # words by length over the spoken time of [lo, hi]
     sil = [(max(lo, p), min(hi, q)) for p, q in S if q > lo + .02 and p < hi - .02]; tot = talk(lo, hi); q = sum(len(x['w']) + 1.2 for x in w); acc = 0
