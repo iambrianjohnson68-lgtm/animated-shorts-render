@@ -47,7 +47,7 @@ const at = (t: number): Well => {
 /** the ending runs the whole build backwards into the first frame, so the video loops */
 export const clockOf = (t: number) => { if (t <= T.back0) return t; const u = sm((t - T.back0) / (T.back1 - T.back0)); return T.back0 * (1 - u) ** 0.8; };
 const memo = new Map<number, Well>();
-export const W = (t: number): Well => { const k = Math.round(t * 3000); let v = memo.get(k); if (!v) { const c = clockOf(t); v = at(c); if (t > T.back0) { const u = cl((t - T.back0) / (T.back1 - T.back0)); v = {...v, zc: 60 * (1 - seg(u, 0.66, 0.92)), dusk: T.back0 > T.dusk1 ? (1 - sm(u)) ** 1.5 : v.dusk}; } if (memo.size > 400) memo.clear(); memo.set(k, v); } return v; };
+export const W = (t: number): Well => { const k = Math.round(t * 3000); let v = memo.get(k); if (!v) { const c = clockOf(t); v = at(c); if (t > T.back0) { const u = cl((t - T.back0) / (T.back1 - T.back0)); v = {...v, zc: 60 * (1 - seg(u, 0.52, 0.76)), dusk: T.back0 > T.dusk1 ? (1 - sm(u)) ** 1.5 : v.dusk}; } if (memo.size > 400) memo.clear(); memo.set(k, v); } return v; };
 /** unit vector towards the sun */
 export const sunDir = (t: number): V3 => { const w = W(t), c = Math.cos(w.el); return [Math.sin(w.az) * c, Math.sin(w.el), Math.cos(w.az) * c]; };
 
