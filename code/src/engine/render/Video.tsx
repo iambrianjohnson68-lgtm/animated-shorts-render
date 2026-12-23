@@ -110,8 +110,8 @@ const FX: React.FC<{f: number; people: {p: V3}[]; carts: {p: V3}[]; cam: THREE.V
   return (<>
     {carts.map((c, i) => <mesh key={'c' + i} geometry={plane} material={mats.contact} rotation={[-Math.PI / 2, 0, 0]} position={[c.p[0], 0.008, c.p[2]]} scale={[1.0, 0.7, 1]} renderOrder={1} />)}
     {people.map((p, i) => <group key={'p' + i}>
-      <mesh geometry={plane} material={mats.contact} rotation={[-Math.PI / 2, 0, 0]} position={[p.p[0], 0.009, p.p[2]]} scale={[0.95, 0.55, 1]} renderOrder={1} />
-      <mesh geometry={plane} material={mats.halo} rotation={[0, ry(p.p), 0]} position={[p.p[0] - Math.sin(ry(p.p)) * 0.12, 0.95, p.p[2] - Math.cos(ry(p.p)) * 0.12]} scale={[1.7, 2.3, 1]} renderOrder={-1} />
+      <mesh geometry={plane} material={mats.contact} rotation={[-Math.PI / 2, 0, 0]} position={[p.p[0], ((STORY_LOOK as any).CONTACT_Y ? p.p[1] : 0) + 0.009, p.p[2]]} scale={[0.95, 0.55, 1]} renderOrder={1} />
+      <mesh geometry={plane} material={mats.halo} rotation={[0, ry(p.p), 0]} position={[p.p[0] - Math.sin(ry(p.p)) * 0.12, 0.95 + ((STORY_LOOK as any).CONTACT_Y ? p.p[1] : 0), p.p[2] - Math.cos(ry(p.p)) * 0.12]} scale={[1.7, 2.3, 1]} renderOrder={-1} />
     </group>)}
     {LAMPS.map((l, i) => <mesh key={'l' + i} geometry={plane} material={mats.lamp} position={[l[0], l[1] - 0.12, l[2] + 0.2]} rotation={[0, ry(l), 0]} scale={1.3} />)}
     {(STORY_LOOK as any).SHAFTS !== false && [[-0.9, -3], [0.7, -7], [0.2, 0]].map(([x, z], i) => <mesh key={'s' + i} geometry={plane} material={mats.shaft} position={[x, 1.8, z]} rotation={[0, 0.5, 0.28]} scale={[0.9, 4, 1]} />)}
@@ -131,7 +131,7 @@ const Post: React.FC<{k: number; focus: number; cInf: number; tod: ReturnType<ty
     const b = new BloomEffect({blendFunction: BlendFunction.ADD, intensity: LOOK_BLOOM.intensity, luminanceThreshold: LOOK_BLOOM.threshold, luminanceSmoothing: LOOK_BLOOM.smoothing, mipmapBlur: true, levels: 6, radius: LOOK_BLOOM.radius});   // LOOK
     const g = new GradeEffect(LOOK_GRADE.day, 1); g.black = (STORY_LOOK as any).BLACK ?? LOOK_BLACK;   // story may set its own black point (04: pitch black like RC)
     const n = new NoiseEffect({blendFunction: BlendFunction.OVERLAY, premultiply: true}); n.blendMode.opacity.value = (STORY_LOOK as any).NOISE ?? LOOK_NOISE;
-    const tm = X('agx') ? ToneMappingMode.AGX : X('aces') ? ToneMappingMode.ACES_FILMIC : X('reinhard') ? ToneMappingMode.REINHARD2 : ToneMappingMode.NEUTRAL;
+    const tm = (STORY_LOOK as any).TONEMAP === 'aces' ? ToneMappingMode.ACES_FILMIC : X('agx') ? ToneMappingMode.AGX : X('aces') ? ToneMappingMode.ACES_FILMIC : X('reinhard') ? ToneMappingMode.REINHARD2 : ToneMappingMode.NEUTRAL;
     const A = LOOK_PREM.ao, ao = new AOPass(camera as THREE.PerspectiveCamera, {radius: XV('aor', A.radius), strength: XV('ao', A.strength), bias: 0.004, color: A.color, scale: A.scale, gain: XV('aog', A.gain)});
     const cv = LOOK_COLOUR ? new ColourEffect(LOOK_COLOUR.day) : null;   // COLOUR v2 hue-aware vibrance (null = v5)
     return {ao, ink: new InkPass(scene, camera as THREE.PerspectiveCamera), bloom: b, tone: new ToneMappingEffect({mode: tm}), grade: g, noise: n, lens: new LensBlur({maxCoC: 18, nearScale: 1.1}), cv};
@@ -148,11 +148,13 @@ const Post: React.FC<{k: number; focus: number; cInf: number; tod: ReturnType<ty
   fx.ink.set({...P.ink, ...((STORY_LOOK as any).INK ?? {})});   // story may override ink options (e.g. concave lines)
   if (fx.cv && LOOK_COLOUR) fx.cv.set((STORY_LOOK as any).COLOUR?.[tod] ?? LOOK_COLOUR[tod]);
   if (X('nograde')) fx.grade.amount = 0; if (X('nolens')) fx.lens.cInf = 0; if (X('nonoise')) fx.noise.blendMode.opacity.value = 0; if (X('nobloom')) fx.bloom.intensity = 0;
+  const xfx = useMemo(() => ((STORY_LOOK as any).makeFx ? (STORY_LOOK as any).makeFx() : null), []); if (xfx) xfx.update(camera, scene);   // ENGINE v4.2: story screen effect (e.g. sunrays)
   useEffect(() => () => { fx.ink.dispose(); fx.lens.dispose(); fx.ao.dispose(); }, [fx]);
   return useMemo(() => (
     <EffectComposer multisampling={4}>
-      <primitive object={fx.ao} dispose={null} /><primitive object={fx.bloom} dispose={null} />{!X('noink') && <primitive object={fx.ink} dispose={null} />}
+      <primitive object={fx.ao} dispose={null} /><primitive object={fx.bloom} dispose={null} />{!X('noink') && !(STORY_LOOK as any).NO_INK && <primitive object={fx.ink} dispose={null} />}
       <primitive object={fx.lens.pre} dispose={null} /><primitive object={fx.lens.main} dispose={null} />
+      {xfx && <primitive object={xfx} dispose={null} />}
       {TONE && !X('notone') && <primitive object={fx.tone} dispose={null} />}{fx.cv && !X('nocolour') && <primitive object={fx.cv} dispose={null} />}<primitive object={fx.grade} dispose={null} /><primitive object={fx.noise} dispose={null} />
     </EffectComposer>), [fx]);
 };
@@ -187,7 +189,7 @@ export const Video: React.FC = () => {
 /** ThreeCanvas only advances on a frame change; redraw when the set data swaps on the same frame (async assets, e.g. Poly Haven, loaded mid-frame) */
 const Redraw: React.FC<{dep: unknown; f: number}> = ({dep, f}) => { const {advance} = useThree(), lf = React.useRef(f); useEffect(() => { if (lf.current !== f) { lf.current = f; return; } advance(performance.now()); }, [dep, advance]); return null; };
 const Inner: React.FC<{f: number; rt: number; width: number; height: number}> = ({f, rt, width, height}) => {
-  const d = useSetData(), st = stage(f), cc = (STORY_LOOK as any).SHARP ? {...camAt(rt), blur: 0} : camAt(rt), cam = cc.p, k = moodAt(f), fl = flashAt(rt), vel = velocities(f, st);
+  const d = useSetData(), st = stage(f), cc: Cam = (STORY_LOOK as any).CAM ? (STORY_LOOK as any).CAM(rt) : (STORY_LOOK as any).SHARP ? {...camAt(rt), blur: 0} : camAt(rt), cam = cc.p, k = moodAt(f), fl = flashAt(rt), vel = velocities(f, st);
   const tod = todAt(f), SFOG = (STORY_LOOK as any).FOG, FG = (typeof SFOG === 'function' ? SFOG(f) : null) ?? LOOK_FOG[tod];   // LOOK; ENGINE v3.2: story FOG(f) may override (e.g. a misty beat)
   setCharTint((STORY_LOOK as any).CHAR_TINT ? new THREE.Color((STORY_LOOK as any).CHAR_TINT(f)) : new THREE.Color(LOOK_CHAR_TINT[tod]).lerp(new THREE.Color('#a3aedb'), k));
   { const sh = shotAt(f), sw = st.extra.includes('sunsweep') ? (sh.t - 0.5) * 2 : 0; setFaceLight(tod, k, (STORY_LOOK as any).SUN ? new THREE.Vector3(...((STORY_LOOK as any).SUN(f) as V3)) : sunOffset(LOOK_LIGHT[tod].sunOff, sw)); }   // engine v2

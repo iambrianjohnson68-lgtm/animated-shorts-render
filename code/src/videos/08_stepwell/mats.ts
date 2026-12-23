@@ -1,0 +1,81 @@
+// 08 stepwell - procedural world materials. One shader family on MeshStandardMaterial, everything in WORLD space (no uv, no image files):
+// 01 noise albedo, 02 bump from a height function, 03 per-pixel roughness (wet / dry), 06 fake subsurface light (cloth, leaves), 08 caustics, 09 Fresnel rim.
+import * as THREE from 'three';
+export const U = {time: {value: 0}, wy: {value: -100}, wet: {value: 0}, crack: {value: 0}, sun: {value: new THREE.Vector3(0, 1, 0)}, sunC: {value: new THREE.Color('#fff')}, rim: {value: new THREE.Color('#9fc4ff')}, hole: {value: 0}, pool: {value: 1}, dusk: {value: 0}, sky: {value: new THREE.Vector3(0, 1, 0)}, rays: {value: 1}, cloud: {value: 1}};
+/** photo detail (Poly Haven, CC0): multiplied over the noise so close-ups hold up; filled when the images are loaded */
+const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
+export const PH: Record<string, {value: THREE.Texture}> = Object.fromEntries(['dirt_floor', 'clay_plaster', 'thatch_roof_angled', 'weathered_planks', 'rough_plaster_brick_02', 'hessian_230'].map((k) => [k, {value: blank as THREE.Texture}]));
+const PHOTO: Record<string, [string, number, number]> = {ground: ['dirt_floor', 0.42, 0.85], earth: ['dirt_floor', 0.5, 0.75], ashlar: ['clay_plaster', 0.55, 0.5], tread: ['clay_plaster', 0.6, 0.5], rubble: ['clay_plaster', 0.8, 0.6], carved: ['clay_plaster', 0.5, 0.45], plaster: ['clay_plaster', 0.45, 0.75], wood: ['weathered_planks', 0.7, 0.8], straw: ['thatch_roof_angled', 0.5, 0.85], cloth: ['hessian_230', 2.2, 0.45], mud: ['dirt_floor', 0.6, 0.5]};
+export const CUT = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+export const NOISE = /* glsl */ `
+float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){return .53*vn(p)+.27*vn(p*2.03+7.1)+.13*vn(p*4.1+3.7)+.07*vn(p*8.3+1.3);}
+vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=h22(i+g);vec2 r=g+o-f;float d=dot(r,r);if(d<a){b=a;a=d;id=o.x;}else if(d<b)b=d;}return vec3(sqrt(a),sqrt(b),id);}
+float caus(vec2 p,float t){mat2 m=mat2(1.6,1.2,-1.2,1.6);float c=0.;vec2 q=p;for(int i=0;i<3;i++){q=m*q*.72+vec2(sin(q.y+t*1.1),cos(q.x-t*.9))*.55;c+=1./(1.+22.*abs(sin(q.x)*cos(q.y)));}return pow(c/3.,1.9)*3.2;}
+`;
+const KIND: Record<string, string> = {
+  // sun-baked village ground: sand, worn paths, pebbles, dry grass stain
+  ground: `float a=fbm(P*.35),b=fbm(P*2.6),g=smoothstep(.52,.72,fbm(P*.16+9.));vec3 pb=vor(P.xz*3.1);float peb=smoothstep(.2,.08,pb.x)*step(.72,pb.z);
+    alb=mix(vec3(.50,.30,.15),vec3(.68,.46,.25),a);alb=mix(alb,vec3(.36,.36,.13),g*.75*smoothstep(.35,.6,b));alb*=.78+.42*b;alb=mix(alb,vec3(.58,.52,.46)*(.7+.5*pb.z),peb);
+    float hw=length(P.xz);float ring=smoothstep(uHole+1.6,uHole+.1,max(abs(P.x),abs(P.z)));alb*=1.-.16*ring;h=b*.05+peb*.05+fbm(P*11.)*.014;ro=.96;`,
+  // earth: strata in section and pit walls, stones, roots, blue wet aquifer
+  earth: `float wob=(fbm(vec3(P.xz*.16,1.))-.5)*1.5,y=P.y+wob,b=fbm(P*3.2),f=fbm(P*vec3(1.2,7.,1.2));vec2 q=abs(N.x)>.6?P.zy:abs(N.y)>.6?P.xz:P.xy;
+    vec3 c0=vec3(.36,.22,.11),c1=vec3(.60,.34,.16),c2=vec3(.70,.47,.25),c3=vec3(.50,.29,.17),c4=vec3(.42,.30,.22);
+    alb=mix(c1,c0,smoothstep(-.75,-.2,y));alb=mix(alb,c2,smoothstep(-2.4,-2.9,y));alb=mix(alb,c3,smoothstep(-4.4,-4.7,y));alb=mix(alb,c4,smoothstep(-5.5,-6.1,y));alb=mix(alb,c2*.8,smoothstep(-11.,-12.,y));alb=mix(alb,c3*.82,smoothstep(-15.,-15.6,y));
+    alb*=.72+.36*b+.22*f;vec3 s=vor(q*vec2(1.5,2.1)+wob*.3);float st=smoothstep(.36,.24,s.x)*step(.62,s.z)*smoothstep(-.7,-1.2,y);vec3 s2=vor(q*5.);float gr=smoothstep(.36,.2,s2.x)*smoothstep(.45,0.,abs(y+3.05))*.9;
+    alb=mix(alb,mix(vec3(.55,.47,.38),vec3(.40,.34,.31),s.z)*(.7+.5*b),st);alb=mix(alb,vec3(.62,.55,.46)*(.6+.6*s2.z),gr);
+    float aq=smoothstep(-5.3,-6.2,y)*smoothstep(-12.5,-10.8,y);alb=mix(alb,alb*vec3(.50,.56,.62),aq*.8);wetK=max(wetK,aq*.75);h=b*.10+st*.16*(1.-s.x*2.)+gr*.07+f*.05;ro=.95;`,
+  // dressed sandstone: courses, joints, chipped edges, water marks
+  ashlar: `bool top=abs(N.y)>.6;vec2 q=top?P.xz:abs(N.x)>.6?P.zy:P.xy;vec2 sz=top?vec2(1.15,.72):vec2(1.05,.5);float row=floor(q.y/sz.y);q.x+=row*.47+h13(vec3(row,3.,1.))*.3;vec2 id=floor(q/sz),u=fract(q/sz)*sz;
+    vec2 ed=min(u,sz-u);float e=min(ed.x,ed.y),chip=fbm(P*6.)*.03,j=smoothstep(.006+chip*.5,.03+chip,e);float r=h13(vec3(id,2.)),b=fbm(P*2.2),f=fbm(P*14.);
+    alb=mix(vec3(.52,.35,.20),vec3(.66,.48,.29),r);alb=mix(alb,vec3(.45,.28,.18),step(.86,r)*.7);alb*=.70+.38*b+.2*f;alb*=.42+.58*j;float strk=smoothstep(.55,.8,fbm(vec3(P.xz*1.7,P.y*.12)));if(!top)alb*=1.-.30*strk;
+    h=j*.045+f*.018+b*.03+(r-.5)*.02;ro=.86-.1*f;`,
+  // steps: clean pale treads over dark risers, worn lips (no joints, so the triangles read from far away)
+  tread: `bool top=N.y>.6;float b=fbm(P*2.4),f=fbm(P*15.);alb=mix(vec3(.66,.46,.26),vec3(.80,.62,.38),b)*(.72+.36*f);if(top)alb*=1.22;else alb*=.80;float lip=smoothstep(.05,.0,abs(fract(P.y/.2143+.02)-.02)*.2143);h=b*.03+f*.02;alb*=1.+.18*lip;ro=.84;`,
+  // rough dry-stone blocks (each instance has its own tone)
+  rubble: `float b=fbm(P*3.),f=fbm(P*13.);alb=mix(vec3(.58,.45,.30),vec3(.75,.62,.44),b)*(.72+.4*f);alb=mix(alb,vec3(.44,.36,.29),smoothstep(.6,.8,fbm(P*1.4+4.))*.5);h=b*.07+f*.03;ro=.92;`,
+  // drying mud
+  mud: `vec3 v=vor(P.xz*.95+fbm(P*.7)*.7),v2=vor(P.xz*2.9+3.);float cr=smoothstep(.0,.085,v.y-v.x)*mix(1.,smoothstep(.0,.07,v2.y-v2.x),.6),b=fbm(P*3.);cr=mix(1.,cr,uCrack);alb=mix(vec3(.36,.25,.16),vec3(.66,.50,.33),uCrack*.8+.2*b)*(.75+.4*b)*(.35+.65*cr);h=cr*.07+b*.04;ro=mix(.35,.97,uCrack);wetK=max(wetK,(1.-uCrack)*.6);`,
+  // carved palace stone: warmer, finer
+  carved: `vec2 q=abs(N.x)>.6?P.zy:P.xy;float b=fbm(P*2.),f=fbm(P*15.),band=smoothstep(.02,.05,abs(fract(q.y/.75)-.5)*.75);vec2 d=abs(fract(q/vec2(.375,.375))-.5);float dia=smoothstep(.02,.05,abs(d.x+d.y-.36));float zone=step(fract(q.y/3.),.13);
+    alb=mix(vec3(.80,.58,.36),vec3(.90,.72,.49),b)*(.74+.34*f);alb*=.62+.38*band;alb*=mix(1.,.55+.45*dia,zone);h=band*.03+dia*zone*.03+f*.012;ro=.84;`,
+  plaster: `float b=fbm(P*1.6),f=fbm(P*9.);alb=diffuseColor.rgb*(.72+.36*b+.16*f);alb=mix(alb,vec3(.45,.30,.18),smoothstep(1.,.0,P.y)*.5);h=b*.05+f*.02;ro=.96;`,
+  wood: `float g=fbm(vec3(P.x*2.,P.y*2.,P.z*2.)*vec3(6.,1.,6.));alb=diffuseColor.rgb*(.55+.8*g);h=g*.05;ro=.85;`,
+  straw: `float g=vn(P*vec3(38.,9.,38.)),b=fbm(P*2.);alb=mix(vec3(.46,.33,.15),vec3(.80,.63,.33),g)*(.65+.6*b);h=g*.05;ro=.98;`,
+  leaf: `float b=fbm(P*2.4);alb=diffuseColor.rgb*(.6+.8*b);h=0.;ro=.8;sss=.75;`,
+  cloth: `float w=vn(P*vec3(70.,70.,70.)),b=fbm(P*3.);alb=diffuseColor.rgb*(.82+.2*w+.14*b);h=w*.006;ro=.95;sss=.9;`,
+  metal: `float b=fbm(P*9.);alb=diffuseColor.rgb*(.7+.5*b);h=b*.008;ro=.32+.2*b;`,
+};
+/** a world material; clip = belongs to the sliced ground */
+export const mk = (kind: keyof typeof KIND | string, o: THREE.MeshStandardMaterialParameters & {clip?: boolean; bump?: number; dry?: boolean} = {}) => { const {clip, bump = 1, dry, ...p} = o, ph = PHOTO[kind], m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.9, metalness: kind === 'metal' ? 0.85 : 0, ...p});
+  if (clip) { m.clippingPlanes = [CUT]; m.clipShadows = true; }
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, {uTime: U.time, uWy: U.wy, uCrack: U.crack, uSun: U.sun, uSunC: U.sunC, uRim: U.rim, uHole: U.hole, uPool: U.pool, uDusk: U.dusk, uCloud: U.cloud, ...(ph ? {tPh: PH[ph[0]]} : {})});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vWN;').replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 wq=vec4(transformed,1.);vec3 nq=objectNormal;
+      #ifdef USE_INSTANCING
+      wq=instanceMatrix*wq;nq=mat3(instanceMatrix)*nq;
+      #endif
+      vW=(modelMatrix*wq).xyz;vWN=normalize(mat3(modelMatrix)*nq);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;varying vec3 vWN;uniform float uTime,uWy,uCrack,uHole,uPool,uDusk;uniform vec3 uSun,uSunC,uRim;uniform float uCloud;${NOISE}${ph ? `uniform sampler2D tPh;vec3 triP(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;vec3 m=textureLod(tPh,vec2(.5),12.).rgb;return (texture2D(tPh,p.zy).rgb*w.x+texture2D(tPh,p.xz).rgb*w.y+texture2D(tPh,p.xy).rgb*w.z)/max(m,vec3(.02));}` : ''}\nfloat gH,gRo,gSss,gWet;vec3 gN;
+      vec3 bumpN(vec3 n,float h,float k){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);det*=float(gl_FrontFacing)*2.-1.;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-k*g);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {vec3 P=vW,N=normalize(vWN),alb=diffuseColor.rgb;float h=0.,ro=.9,sss=0.;float under=smoothstep(.02,-.02,P.y-uWy),near=smoothstep(.55,.0,P.y-uWy)*(1.-under);float wetK=max(under,near*.85);
+       ${dry ? 'under=0.;near=0.;wetK=0.;' : ''}
+       ${KIND[kind]}
+       ${ph ? `{vec3 q=triP(P*${ph[1].toFixed(2)},N);alb*=mix(vec3(1.),q,${ph[2].toFixed(2)});h+=(dot(q,vec3(.33))-1.)*.045;}` : ''}
+       alb*=1.-.34*uCloud*smoothstep(.50,.66,fbm(vec3(P.xz*.045+vec2(uTime*.11,uTime*.05),2.)))*step(.2,N.y+.6)*(1.-uDusk);
+       wetK*=step(-90.,uWy);alb*=mix(1.,.52,wetK*.9);ro=mix(ro,.16+.12*h13(floor(P*40.)),wetK*.85);h*=1.-.35*wetK;
+       alb=mix(alb,alb*vec3(.45,.86,.92),under*(1.-exp(-max(0.,uWy-P.y)*.9)));
+       diffuseColor.rgb=${kind === 'rubble' || kind === 'carved' ? 'alb*diffuseColor.rgb' : 'alb'};gH=h;gRo=ro;gSss=sss;gWet=under;gN=N;}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRo;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{float fade=1./(1.+length(vViewPosition)*.018);normal=bumpN(normal,gH,${(1.0 * (bump as number)).toFixed(2)}*fade);}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      {vec3 V=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normal,V),0.,1.),4.);totalEmissiveRadiance+=uRim*fr*.10*diffuseColor.rgb;
+       if(gWet>.0){float c=caus(vW.xz*1.35+vW.y*.4,uTime);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*c*gWet*.62*exp(-max(0.,uWy-vW.y)*.12)*(1.-uDusk*.7);}
+       if(gSss>.0){float b=max(0.,dot(-gN,uSun)*.8+.2);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*gSss*.42*b;}}`); };
+  m.customProgramCacheKey = () => `w8-${kind}-${bump}-${clip ? 1 : 0}-${dry ? 1 : 0}`; return m; };
+/** soft round sprite (dust, glow) */
+export const softTex = (() => { if (typeof document === 'undefined') return null as any; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 6 * Math.sqrt(i) * 1.6, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, q = 58 - r * 0.45, k = g.createRadialGradient(x, y, 0, x, y, q); k.addColorStop(0, 'rgba(255,255,255,.13)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 256, 256); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+export const glowTex = (() => { if (typeof document === 'undefined') return null as any; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, k = g.createRadialGradient(64, 64, 0, 64, 64, 64); k.addColorStop(0, 'rgba(255,255,255,1)'); k.addColorStop(0.18, 'rgba(255,255,255,.75)'); k.addColorStop(0.5, 'rgba(255,255,255,.16)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
