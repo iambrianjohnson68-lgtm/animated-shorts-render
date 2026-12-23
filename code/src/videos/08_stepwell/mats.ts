@@ -5,7 +5,7 @@ export const U = {time: {value: 0}, wy: {value: -100}, wet: {value: 0}, crack: {
 /** photo detail (Poly Haven, CC0): multiplied over the noise so close-ups hold up; filled when the images are loaded */
 const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
 export const PH: Record<string, {value: THREE.Texture}> = Object.fromEntries(['dirt_floor', 'clay_plaster', 'thatch_roof_angled', 'weathered_planks', 'rough_plaster_brick_02', 'hessian_230'].map((k) => [k, {value: blank as THREE.Texture}]));
-const PHOTO: Record<string, [string, number, number]> = {ground: ['dirt_floor', 0.42, 0.85], earth: ['dirt_floor', 0.5, 0.75], ashlar: ['clay_plaster', 0.55, 0.5], tread: ['clay_plaster', 0.6, 0.5], rubble: ['clay_plaster', 0.8, 0.6], carved: ['clay_plaster', 0.5, 0.45], plaster: ['clay_plaster', 0.45, 0.75], wood: ['weathered_planks', 0.7, 0.8], straw: ['thatch_roof_angled', 0.5, 0.85], cloth: ['hessian_230', 2.2, 0.45], mud: ['dirt_floor', 0.6, 0.5]};
+const PHOTO: Record<string, [string, number, number]> = {ground: ['dirt_floor', 0.36, 0.6], earth: ['dirt_floor', 0.34, 0.42], ashlar: ['clay_plaster', 0.55, 0.5], tread: ['clay_plaster', 0.6, 0.5], rubble: ['clay_plaster', 0.8, 0.6], carved: ['clay_plaster', 0.5, 0.45], plaster: ['clay_plaster', 0.45, 0.75], wood: ['weathered_planks', 0.7, 0.8], straw: ['thatch_roof_angled', 0.5, 0.85], cloth: ['hessian_230', 2.2, 0.45], mud: ['dirt_floor', 0.6, 0.5]};
 export const CUT = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 export const NOISE = /* glsl */ `
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -24,13 +24,13 @@ const KIND: Record<string, string> = {
   earth: `float wob=(fbm(vec3(P.xz*.16,1.))-.5)*1.5,y=P.y+wob,b=fbm(P*3.2),f=fbm(P*vec3(1.2,7.,1.2));vec2 q=abs(N.x)>.6?P.zy:abs(N.y)>.6?P.xz:P.xy;
     vec3 c0=vec3(.36,.22,.11),c1=vec3(.60,.34,.16),c2=vec3(.70,.47,.25),c3=vec3(.50,.29,.17),c4=vec3(.42,.30,.22);
     alb=mix(c1,c0,smoothstep(-.75,-.2,y));alb=mix(alb,c2,smoothstep(-2.4,-2.9,y));alb=mix(alb,c3,smoothstep(-4.4,-4.7,y));alb=mix(alb,c4,smoothstep(-5.5,-6.1,y));alb=mix(alb,c2*.8,smoothstep(-11.,-12.,y));alb=mix(alb,c3*.82,smoothstep(-15.,-15.6,y));
-    alb*=.72+.36*b+.22*f;vec3 s=vor(q*vec2(1.5,2.1)+wob*.3);float st=smoothstep(.36,.24,s.x)*step(.62,s.z)*smoothstep(-.7,-1.2,y);vec3 s2=vor(q*5.);float gr=smoothstep(.36,.2,s2.x)*smoothstep(.45,0.,abs(y+3.05))*.9;
-    alb=mix(alb,mix(vec3(.55,.47,.38),vec3(.40,.34,.31),s.z)*(.7+.5*b),st);alb=mix(alb,vec3(.62,.55,.46)*(.6+.6*s2.z),gr);
+    alb*=.72+.36*b+.22*f;vec3 s=vor(q*vec2(1.5,2.1)+wob*.3);float dst=length(cameraPosition-P),nr=smoothstep(34.,16.,dst);float st=smoothstep(.36,.24,s.x)*step(.70,s.z)*smoothstep(-.7,-1.2,y)*nr;vec3 s2=vor(q*5.);float gr=smoothstep(.36,.2,s2.x)*smoothstep(.45,0.,abs(y+3.05))*.8*mix(.35,1.,nr);
+    alb=mix(alb,mix(vec3(.40,.33,.27),vec3(.29,.25,.23),s.z)*(.7+.5*b),st);alb=mix(alb,vec3(.46,.39,.31)*(.6+.6*s2.z),gr);
     float aq=smoothstep(-5.3,-6.2,y)*smoothstep(-12.5,-10.8,y);alb=mix(alb,alb*vec3(.50,.56,.62),aq*.8);wetK=max(wetK,aq*.75);h=b*.10+st*.16*(1.-s.x*2.)+gr*.07+f*.05;ro=.95;`,
   // dressed sandstone: courses, joints, chipped edges, water marks
   ashlar: `bool top=abs(N.y)>.6;vec2 q=top?P.xz:abs(N.x)>.6?P.zy:P.xy;vec2 sz=top?vec2(1.15,.72):vec2(1.05,.5);float row=floor(q.y/sz.y);q.x+=row*.47+h13(vec3(row,3.,1.))*.3;vec2 id=floor(q/sz),u=fract(q/sz)*sz;
     vec2 ed=min(u,sz-u);float e=min(ed.x,ed.y),chip=fbm(P*6.)*.03,j=smoothstep(.006+chip*.5,.03+chip,e);float r=h13(vec3(id,2.)),b=fbm(P*2.2),f=fbm(P*14.);
-    alb=mix(vec3(.52,.35,.20),vec3(.66,.48,.29),r);alb=mix(alb,vec3(.45,.28,.18),step(.86,r)*.7);alb*=.70+.38*b+.2*f;alb*=.42+.58*j;float strk=smoothstep(.55,.8,fbm(vec3(P.xz*1.7,P.y*.12)));if(!top)alb*=1.-.30*strk;
+    alb=mix(vec3(.52,.35,.20),vec3(.66,.48,.29),r);alb=mix(alb,vec3(.45,.28,.18),step(.86,r)*.7);alb*=.70+.38*b+.2*f;alb*=.50+.50*j;float strk=smoothstep(.55,.8,fbm(vec3(P.xz*1.7,P.y*.12)));if(!top)alb*=1.-.30*strk;
     h=j*.045+f*.018+b*.03+(r-.5)*.02;ro=.86-.1*f;`,
   // steps: clean pale treads over dark risers, worn lips (no joints, so the triangles read from far away)
   tread: `bool top=N.y>.6;float b=fbm(P*2.4),f=fbm(P*15.);alb=mix(vec3(.66,.46,.26),vec3(.80,.62,.38),b)*(.72+.36*f);if(top)alb*=1.22;else alb*=.80;float lip=smoothstep(.05,.0,abs(fract(P.y/.2143+.02)-.02)*.2143);h=b*.03+f*.02;alb*=1.+.18*lip;ro=.84;`,
@@ -61,10 +61,11 @@ export const mk = (kind: keyof typeof KIND | string, o: THREE.MeshStandardMateri
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;varying vec3 vWN;uniform float uTime,uWy,uCrack,uHole,uPool,uDusk;uniform vec3 uSun,uSunC,uRim;uniform float uCloud;${NOISE}${ph ? `uniform sampler2D tPh;vec3 triP(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;vec3 m=textureLod(tPh,vec2(.5),12.).rgb;return (texture2D(tPh,p.zy).rgb*w.x+texture2D(tPh,p.xz).rgb*w.y+texture2D(tPh,p.xy).rgb*w.z)/max(m,vec3(.02));}` : ''}\nfloat gH,gRo,gSss,gWet;vec3 gN;
       vec3 bumpN(vec3 n,float h,float k){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);det*=float(gl_FrontFacing)*2.-1.;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-k*g);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      {vec3 P=vW,N=normalize(vWN),alb=diffuseColor.rgb;float h=0.,ro=.9,sss=0.;float under=smoothstep(.02,-.02,P.y-uWy),near=smoothstep(.55,.0,P.y-uWy)*(1.-under);float wetK=max(under,near*.85);
+      {vec3 P=vW,N=normalize(vWN),alb=diffuseColor.rgb;float h=0.,ro=.9,sss=0.;float inH=step(max(abs(P.x),abs(P.z)),uHole+.04);float under=smoothstep(.02,-.02,P.y-uWy)*inH,near=smoothstep(.55,.0,P.y-uWy)*(1.-under);near*=inH;float wetK=max(under,near*.85);
        ${dry ? 'under=0.;near=0.;wetK=0.;' : ''}
        ${KIND[kind]}
        ${ph ? `{vec3 q=triP(P*${ph[1].toFixed(2)},N);alb*=mix(vec3(1.),q,${ph[2].toFixed(2)});h+=(dot(q,vec3(.33))-1.)*.045;}` : ''}
+       {float dp=smoothstep(-1.,-19.5,P.y)*inH*step(6.,uHole);alb*=mix(vec3(1.),vec3(.40,.44,.54),dp);}
        alb*=1.-.34*uCloud*smoothstep(.50,.66,fbm(vec3(P.xz*.045+vec2(uTime*.11,uTime*.05),2.)))*step(.2,N.y+.6)*(1.-uDusk);
        wetK*=step(-90.,uWy);alb*=mix(1.,.52,wetK*.9);ro=mix(ro,.16+.12*h13(floor(P*40.)),wetK*.85);h*=1.-.35*wetK;
        alb=mix(alb,alb*vec3(.45,.86,.92),under*(1.-exp(-max(0.,uWy-P.y)*.9)));

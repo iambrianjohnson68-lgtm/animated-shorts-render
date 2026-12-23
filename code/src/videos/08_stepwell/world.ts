@@ -42,7 +42,7 @@ const at = (t: number): Well => {
     st: cl((t - T.st0) / (T.st1 - T.st0)), S: open > 0 ? mix(SW + 0.3, S0, open) : 0, G, zc: seg(t, T.cut0, T.cut1) * 40, pal: seg(t, T.pal0, T.pal1), dusk,
     heat: Math.max(seg(t, R.dry - 0.3, R.dry + 0.5) * (1 - seg(t, T.dig0, T.dig0 + 0.8)), seg(t, T.low0 - 0.2, T.low0 + 0.6) * (1 - seg(t, R.stair, R.stair + 0.8)), seg(t, R.wide, R.wide + 0.6) * (1 - seg(t, T.nar0, T.nar0 + 1))),
     crack: Math.max(dry * (1 - dig), ev * (1 - deep)),
-    az: mix(mix(mix(-2.72, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.24, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
+    az: mix(mix(mix(-3.02, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.2, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
 };
 /** the ending runs the whole build backwards into the first frame, so the video loops */
 export const clockOf = (t: number) => { if (t <= T.back0) return t; const u = sm((t - T.back0) / (T.back1 - T.back0)); return T.back0 * (1 - u) ** 1.35; };
@@ -55,7 +55,7 @@ export const sunDir = (t: number): V3 => { const w = W(t), c = Math.cos(w.el); r
 type Key = [number, V3, V3, number?];
 const e = endOf, KEYS: Key[] = [
   [0, [1.9, 1.75, 8.9], [-0.1, 1.0, -1.2], 46], [TW('hook', 'तैयार'), [0.7, 1.35, 7.8], [0.1, 0.85, -1.2], 46], [R.dry + 0.2, [-0.6, 1.25, 6.6], [0.25, 0.35, -0.8], 44], [T.dry1, [-0.9, 0.85, 5.4], [0.35, -0.15, -0.7], 43],
-  [T.dig0 + 0.4, [-1.4, 0.2, 9.0], [0.2, -1.6, -0.4], 42], [T.dig1 + 0.1, [-1.2, -5.0, 13.2], [0, -5.2, 0], 44], [T.wat1, [0.5, -7.2, 8.6], [0, -7.2, -0.3], 42],
+  [T.dig0 + 0.4, [-1.4, 0.2, 9.0], [0.2, -1.6, -0.4], 42], [T.dig0 + 1.5, [-1.6, -3.4, 13.0], [0, -5.6, 0], 46], [T.dig1 + 0.1, [-1.2, -6.4, 12.2], [0, -10.2, 0], 46], [T.wat1, [0.5, -5.6, 11.5], [0, -5.6, -0.3], 46],
   [T.fall - 0.3, [1.9, -3.6, 13.6], [0, -4.6, 0], 44], [T.fall + 1.3, [1.2, -4.0, 12.4], [0, -5.2, 0], 44], [T.wall0 + 0.7, [-1.0, -6.0, 11.4], [0, -6.4, -0.2], 43], [T.wall1, [-1.7, -0.9, 12.2], [0, -3.0, -0.4], 43],
   [T.low0 + 0.4, [1.1, 1.7, 7.4], [0.35, 0.75, -1.0], 44], [T.low1 - 0.1, [1.1, -3.2, 8.2], [0.2, -4.4, -0.4], 42], [T.rope + 0.7, [0.7, -6.6, 6.6], [0, -7.6, -0.5], 42], [R.stair + 0.2, [-1.5, -4.6, 15.5], [-3.6, -4.8, -0.4], 46],
   [T.st1, [-4.6, -2.6, 17.2], [-5.6, -4.3, -0.4], 46], [TW('crowd', 'प्यासा'), [-9.0, -0.2, 8.6], [-8.6, -2.4, -0.8], 44], [TW('crowd', 'आप') - 0.1, [-5.6, -4.2, 6.6], [-4.6, -5.4, -0.8], 42], [e('crowd') - 0.35, [-2.4, -6.7, 5.0], [-2.7, -7.0, -0.8], 40],
