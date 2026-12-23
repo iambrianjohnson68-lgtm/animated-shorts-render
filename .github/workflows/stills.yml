@@ -35,3 +35,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "s-${{ strategy.job-index }}", path: code/out/s/*.jpeg, retention-days: 2}
+  sheet:
+    needs: shot
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "s-*", path: s, merge-multiple: true}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          cd s && ls; i=0; for f in f*.jpeg; do cp "$f" "r_$i.jpg"; i=$((i+1)); done; c=$((i<6?i:6))
+          ffmpeg -v error -y -i r_%d.jpg -vf "scale=$((2300/c/2*2)):-2,tile=${c}x$(((i+c-1)/c)):padding=4" -frames:v 1 -q:v 2 row.jpg; rm r_*.jpg
+      - uses: actions/upload-artifact@v4
+        with: {name: sheet, path: s/*, retention-days: 2}

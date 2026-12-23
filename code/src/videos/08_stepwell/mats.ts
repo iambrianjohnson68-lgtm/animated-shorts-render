@@ -43,8 +43,8 @@ const KIND: Record<string, string> = {
     alb=mix(vec3(.80,.58,.36),vec3(.90,.72,.49),b)*(.74+.34*f);alb*=.62+.38*band;alb*=mix(1.,.55+.45*dia,zone);h=band*.03+dia*zone*.03+f*.012;ro=.84;`,
   plaster: `float b=fbm(P*1.6),f=fbm(P*9.);alb=diffuseColor.rgb*(.72+.36*b+.16*f);alb=mix(alb,vec3(.45,.30,.18),smoothstep(1.,.0,P.y)*.5);h=b*.05+f*.02;ro=.96;`,
   wood: `float g=fbm(vec3(P.x*2.,P.y*2.,P.z*2.)*vec3(6.,1.,6.));alb=diffuseColor.rgb*(.55+.8*g);h=g*.05;ro=.85;`,
-  straw: `float g=vn(P*vec3(38.,9.,38.)),b=fbm(P*2.);alb=mix(vec3(.46,.33,.15),vec3(.80,.63,.33),g)*(.65+.6*b);h=g*.05;ro=.98;`,
-  leaf: `float b=fbm(P*2.4);alb=diffuseColor.rgb*(.6+.8*b);h=0.;ro=.8;sss=.75;`,
+  straw: `float g=vn(P*vec3(22.,5.,22.)),b=fbm(P*2.);alb=mix(vec3(.42,.28,.12),vec3(.66,.48,.23),g)*(.65+.6*b);h=g*.03;ro=.98;`,
+  leaf: `float b=fbm(P*2.4);alb=diffuseColor.rgb*(.55+.8*b);h=0.;ro=.7;sss=.4;`,
   cloth: `float w=vn(P*vec3(70.,70.,70.)),b=fbm(P*3.);alb=diffuseColor.rgb*(.82+.2*w+.14*b);h=w*.006;ro=.95;sss=.9;`,
   metal: `float b=fbm(P*9.);alb=diffuseColor.rgb*(.7+.5*b);h=b*.008;ro=.32+.2*b;`,
 };

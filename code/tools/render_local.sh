@@ -1,4 +1,5 @@
 #!/bin/bash
+echo "Blocked: nothing is rendered on this PC. Use tools/stills.sh or the render workflow (GitHub)." >&2; exit 1
 # resumable local render in chunks: tools/render_local.sh <video> <Preview|Video> <chunk frames> <tag>. Finished chunks are kept.
 V=$1; C=$2; S=$3; T=$4; export VIDEO=$V REMOTION_LOOK=full; D=out/${V}_$T; mkdir -p "$D"
 N=$(grep -o 'OLD_TOTAL = [0-9]*' src/videos/$V/timeline.ts | grep -o '[0-9]*')
