@@ -1,14 +1,17 @@
 // CHARS PRO: role-built cut-out characters (original designs) with painted cloth, volume shading and heavy ink.
 // The rig (poses, faces, gaze) stays in chars / chars_full; this file only supplies looks, shapes and the drawing of each
 // role's body, headgear and face extras. Units: metres, canvas y DOWN; body origin = hips, headgear / face origin = head centre.
+import {VIL_LOOKS, VIL_SHAPES, VIL_BODY, VIL_HAT, VIL_ACC, type VilWho} from './village';   // more casts: one file per story world
 type G = CanvasRenderingContext2D;
-export type ProWho = 'bholu' | 'seth' | 'dadi' | 'munna' | 'grahak' | 'didi' | 'lineman';
+type BaseWho = 'bholu' | 'seth' | 'dadi' | 'munna' | 'grahak' | 'didi' | 'lineman';
+export type ProWho = BaseWho | VilWho;
 export type ProView = 'front' | 'side' | 'back';
 export const PRO_OUT = 0.027;             // silhouette ink (reference: 4-6 % of head width, about 2x the old line)
 export const PRO_LEG = 0.235, PRO_LIMB = '#1d1614';
 const INK = '#15100e', HX = 0.258, HY = 0.252;
 
 export const PRO_LOOKS: Record<ProWho, any> = {
+  ...VIL_LOOKS,
   bholu:   {skin: '#fff', hair: '#8d8782', hairStyle: 'part', hat: 'cap', hatCol: '#d2662a', outfit: 'vest', main: '#e9dcc0', second: '#e9dcc0', accent: '#b8402a', pants: '#efe6d2', shoe: '#5a3a22'},
   seth:    {skin: '#fff', hair: '#1e1512', hairStyle: 'slick', hat: 'cap', hatCol: '#5e1624', outfit: 'overalls', main: '#f3e7c8', second: '#7a1c30', accent: '#e0b040', pants: '#f3ead6', wide: 1.3, shoe: '#3a1a16'},
   dadi:    {skin: '#fff', hair: '#dedbe4', hairStyle: 'bun', hat: 'cloche', hatCol: '#2f7a5c', outfit: 'dress', main: '#2f7a5c', second: '#e8b83c', accent: '#e8b83c', glasses: true, scale: 0.92, shoe: '#5a2a1e'},
@@ -18,6 +21,7 @@ export const PRO_LOOKS: Record<ProWho, any> = {
   lineman: {skin: '#fff', hair: '#1e1512', hairStyle: 'slick', hat: 'cap', hatCol: '#f0b41e', outfit: 'vest', main: '#e8641e', second: '#2f4a78', accent: '#e6eef0', pants: '#2f4a78', wide: 1.04, shoe: '#2b2118'},
 };
 export const PRO_SHAPES: Record<ProWho, any> = {
+  ...VIL_SHAPES,
   bholu:   {w: 0.99, h: 1.02, jaw: -0.02, sq: 2.2, sk: -0.035, lean: 0.02, tilt: -0.05},
   seth:    {w: 1.08, h: 0.96, jaw: 0.17, sq: 2.35, sk: 0.02, lean: -0.012, tilt: 0.1},
   dadi:    {w: 1.0, h: 0.96, jaw: 0.1, sq: 2.05, sk: -0.03, lean: 0.03, tilt: 0},
@@ -73,6 +77,7 @@ const X = (c: Ctx) => (c.v === 'side' ? 0.075 : 0);
 
 // ---------------- bodies (called inside the clipped silhouette) ----------------
 export const PRO_BODY: Record<ProWho, (c: Ctx) => void> = {
+  ...VIL_BODY,
   bholu: (c) => { const {g, top, bot, hw, v} = c, x = X(c);          // clay-stained homespun vest-kurta, check gamcha, tucked dhoti
     lay(g, cotton('#e6d6b4', 0.2));
     clipTo(g, [[-0.5, -0.1], [0, -0.075, 0.5, -0.115], [0.5, bot + 0.1], [-0.5, bot + 0.1]], () => { lay(g, cotton('#f4ead4', 0.12)); for (let i = -4; i < 5; i++) fold(g, i * 0.045, -0.1, i * 0.05 + 0.01, 0, i * 0.036, bot + 0.02, 0.008, 0.36); g.fillStyle = '#b8402a'; g.fillRect(-0.5, bot - 0.028, 1, 0.012); }, 0.009);
@@ -138,6 +143,7 @@ export const PRO_BODY: Record<ProWho, (c: Ctx) => void> = {
 const hvol = (g: G, hw: number, y0: number, y1: number) => { let q = g.createLinearGradient(-hw, 0, hw, 0); q.addColorStop(0, 'rgba(26,6,16,.6)'); q.addColorStop(0.32, 'rgba(26,6,16,.16)'); q.addColorStop(0.62, 'rgba(255,244,214,.24)'); q.addColorStop(0.8, 'rgba(26,6,16,0)'); q.addColorStop(1, 'rgba(26,6,16,.36)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2);
   q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, 'rgba(255,240,210,.2)'); q.addColorStop(0.5, 'rgba(26,6,16,0)'); q.addColorStop(1, 'rgba(26,6,16,.5)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); };
 export const PRO_HAT: Partial<Record<ProWho, (g: G, v: ProView) => void>> = {
+  ...VIL_HAT,
   bholu: (g, v) => {   // pagdi: crossed wraps of coarse orange cloth, loose tail
     const s = v === 'side' ? 0.02 : 0, cloth = cotton('#dc6e2c', 0.24);
     clipTo(g, [[HX * 0.82, -0.17], [HX * 1.42, -0.19, HX * 1.5, 0.0], [HX * 1.34, 0.05], [HX * 1.1, -0.04, HX * 0.8, -0.07]], () => { lay(g, cloth, -0.6, -0.6, 0.6, 0.3); fold(g, HX, -0.13, HX * 1.3, -0.1, HX * 1.38, 0.02, 0.013, 0.5); hvol(g, 0.4, -0.3, 0.08); }, 0.016);
@@ -163,8 +169,12 @@ export const PRO_HAT: Partial<Record<ProWho, (g: G, v: ProView) => void>> = {
     shape(g, [[-HX * 1.24, -0.075], [0, -0.165, HX * 1.24, -0.075], [HX * 1.12, -0.035], [0, -0.115, -HX * 1.12, -0.035]], '#d9940e', 0.014); if (v !== 'back') { stud(g, 0, -0.185, 0.04, '#dfe6ea'); stud(g, 0, -0.185, 0.024, '#fff6cf'); } },
 };
 
+/** painting helpers for the other cast files */
+export const HELP = {tile, weave, cotton, check, brocade, buti, twill, lay, volume, fold, shape, clipTo, seam, stud, smear, hvol};
+
 // ---------------- face extras (drawn with the face layer; origin = face centre) ----------------
 export const PRO_ACC: Partial<Record<ProWho, (g: G) => void>> = {
+  ...VIL_ACC,
   bholu: (g) => {      // soft grey walrus moustache with strands, clay smudges, crow's feet
     shape(g, [[0, 0.04], [-0.05, 0.026, -0.092, 0.062], [-0.112, 0.084, -0.108, 0.106], [-0.066, 0.092, 0, 0.082], [0.066, 0.092, 0.108, 0.106], [0.112, 0.084, 0.092, 0.062], [0.05, 0.026, 0, 0.04]], '#b3aca4', 0.0095);
     for (let i = -6; i < 7; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.6)' : 'rgba(50,40,40,.45)'; g.save(); g.translate(i * 0.0145, 0.05 + Math.abs(i) * 0.0032); g.rotate(-i * 0.13); g.fillRect(-0.0014, 0, 0.0028, 0.031); g.restore(); }
