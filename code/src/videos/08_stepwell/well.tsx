@@ -3,7 +3,7 @@ import React, {useMemo} from 'react';
 import * as THREE from 'three';
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js';
 import {W, T, SW, DEEP, ST, H, NT, INS, S0, ZP, RUN, PITCH, NS, mods, cl, sm, seg, mix, rnd, clockOf, type P3, type Well} from './world';
-import {mk, U, NOISE, softTex, glowTex} from './mats';
+import {mk, U, CUT, NOISE, softTex, glowTex} from './mats';
 const O = new THREE.Object3D(), C = new THREE.Color();
 // ---------- dynamic quads ----------
 class Quads { pos: Float32Array; nor: Float32Array; n = 0; geo = new THREE.BufferGeometry();
@@ -67,7 +67,7 @@ export type WellD = ReturnType<typeof makeWell>;
 /** diyas: along the ledges, on the rim and in the arches */
 const DIYA: P3[] = (() => { const L: P3[] = []; for (let i = 0; i < NT; i++) { const s = S0 - INS * i, y = -H * (i + 1) + 0.03, n = mods(i); for (let m = 0; m <= n; m++) { const c = (m - n / 2) * PITCH; L.push([c, y, -s + 0.3]); if (c < ZP - 0.5) { L.push([-s + 0.3, y, c], [s - 0.3, y, c]); } } } for (let b = 0; b < 12; b++) for (let f = 0; f < 7; f++) L.push([(b - 5.5) * 2.92, -19.5 + f * 3 + 0.46, ZP - 0.2]); return L; })();
 
-export const Well3D: React.FC<{d: WellD; t: number; cam: THREE.Vector3}> = ({d, t, cam}) => { const w = W(t), ct = clockOf(t), {Q, I, M} = d, big = w.S > 0;
+export const Well3D: React.FC<{d: WellD; t: number; cam: THREE.Vector3}> = ({d, t, cam}) => { const w = W(t), ct = clockOf(t), {Q, I, M} = d, big = w.S > 0; CUT.constant = w.zc + 0.001;   // the slice through the ground sits at z = zc
   useMemo(() => { Object.values(Q).forEach((q) => q.reset());
     const hx = big ? w.S : SW + (w.stone > 0 ? 0.34 : 0.0), k = big ? 0 : Math.floor(w.st * ST.n), xl = k > 0 ? XL : -hx, B = 150, zF = 150, open = w.zc > 0.5, FW = ZP + 3.2;   // FW: retaining wall behind the palace front
     // ground around the hole
@@ -82,7 +82,7 @@ export const Well3D: React.FC<{d: WellD; t: number; cam: THREE.Vector3}> = ({d, 
       Q.ashlar.flat(-w.S - 0.55, w.S + 0.55, -w.S - 0.55, -w.S, 0.02); }
     Object.values(Q).forEach((x) => x.done());
     // section face
-    if (w.zc < 0.5) { const pr = profile(w), sh = [new THREE.Vector2(-150, 0), ...pr.map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(150, 0), new THREE.Vector2(150, -90), new THREE.Vector2(-150, -90)], tri = THREE.ShapeUtils.triangulateShape(sh, []), pos = new Float32Array(tri.length * 9), nor = new Float32Array(tri.length * 9); tri.forEach((f, i) => f.forEach((v, j) => { pos.set([sh[v].x, sh[v].y, w.zc + 0.002], i * 9 + j * 3); nor.set([0, 0, 1], i * 9 + j * 3); })); d.capG.setAttribute('position', new THREE.BufferAttribute(pos, 3)); d.capG.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); }
+    if (w.zc < 59) { const pr = profile(w), sh = [new THREE.Vector2(-150, 0), ...pr.map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(150, 0), new THREE.Vector2(150, -90), new THREE.Vector2(-150, -90)], tri = THREE.ShapeUtils.triangulateShape(sh, []), pos = new Float32Array(tri.length * 9), nor = new Float32Array(tri.length * 9); tri.forEach((f, i) => f.forEach((v, j) => { pos.set([sh[v].x, sh[v].y, w.zc + 0.002], i * 9 + j * 3); nor.set([0, 0, 1], i * 9 + j * 3); })); d.capG.setAttribute('position', new THREE.BufferAttribute(pos, 3)); d.capG.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); }
     // steps of the 13 tiers
     { let c = 0; if (big && w.S > S0 - 0.4) for (let i = 0; i < Math.ceil(w.G - 1e-6); i++) { const g = cl(w.G - i), s = S0 - INS * i, yB = -H * (i + g), n = mods(i); for (const side of [0, 1, 2]) for (let m = 0; m < n; m++) { const cc = (m - (n - 1) / 2) * PITCH; if (side && cc + 1.5 > Math.min(w.zc > 0.5 ? 99 : 0, ZP)) continue; const grow = sm(cl(g * 1.9 - 0.75 * (Math.abs(cc) / s))); if (grow < 0.02) continue;
         for (let q = 0; q < 2 * NS; q++) { const h = (q < NS ? q + 1 : 2 * NS - q) * (H / NS) * grow * g, u = cc - NS * RUN + (q + 0.5) * RUN; O.rotation.set(0, 0, 0); if (side === 0) { O.position.set(u, yB + h / 2, -s + 0.4); O.scale.set(RUN - 0.006, h, 0.8); } else { O.position.set((side === 1 ? -1 : 1) * (s - 0.4), yB + h / 2, u); O.scale.set(0.8, h, RUN - 0.006); } O.updateMatrix(); I.steps.setMatrixAt(c++, O.matrix); } } } I.steps.count = c; I.steps.instanceMatrix.needsUpdate = true; }
@@ -102,7 +102,7 @@ export const Well3D: React.FC<{d: WellD; t: number; cam: THREE.Vector3}> = ({d, 
   const show = wet && dry < 1, bk = !big && ct > R0() ? bucketY(ct) : null;
   return <>
     <mesh geometry={Q.ground.geo} material={M.ground} receiveShadow frustumCulled={false} /><mesh geometry={Q.earth.geo} material={M.earth} receiveShadow castShadow frustumCulled={false} /><mesh geometry={Q.ashlar.geo} material={M.ashlar} receiveShadow castShadow frustumCulled={false} /><mesh geometry={Q.mud.geo} material={M.mud} receiveShadow frustumCulled={false} />
-    {w.zc < 0.5 && <mesh geometry={d.capG} material={M.cap} receiveShadow frustumCulled={false} />}
+    {w.zc < 59 && <mesh geometry={d.capG} material={M.cap} receiveShadow frustumCulled={false} />}
     <primitive object={I.steps} /><primitive object={I.line} /><primitive object={I.stair} /><primitive object={I.rocks} />
     {show && <primitive object={d.refl} position={[0, w.yw, (zW0 * shrink + zW1) / 2]} scale={[2 * sW * shrink, zW1 - zW0 * shrink, 1]} />}
     {show && w.zc < 0.5 && w.yw - bot > 0.03 && <primitive object={d.face} position={[0, (w.yw + bot) / 2, w.zc + 0.004]} scale={[2 * (big ? sW : SW) * shrink, w.yw - bot, 1]} />}

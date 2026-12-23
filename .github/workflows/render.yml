@@ -67,5 +67,9 @@ jobs:
           ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames,color_space:format=duration -of default=nw=1 "${V}_${COMP}.mp4"
       - uses: actions/upload-artifact@v4
         with: {name: "final-${{ inputs.video }}-${{ inputs.comp }}", path: "*.mp4", retention-days: 14}
+      - name: contact sheets (2 pictures per second)
+        run: ffmpeg -v error -y -i "${V}_${COMP}.mp4" -vf "fps=2,scale=180:-2,tile=13x4" -q:v 2 sheet_%d.jpg
+      - uses: actions/upload-artifact@v4
+        with: {name: "sheets-${{ inputs.video }}-${{ inputs.comp }}", path: "sheet_*.jpg", retention-days: 14}
       - name: check every frame for black patches and frozen stretches
         run: pip install -q numpy && python code/tools/check_black.py "${V}_${COMP}.mp4" && python code/tools/check_freeze.py "${V}_${COMP}.mp4"
