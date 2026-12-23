@@ -24,7 +24,28 @@ def steam(): t = tt(1.0); return bp(rng.standard_normal(len(t)), 2500, 9500) * n
 def cool(): t = tt(1.5); return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * (2.4 + i * .5)) * np.minimum(1, np.maximum(0, t - i * .07) * 300) for i, f in enumerate([1318, 1760, 2217, 2637])) / 3
 def pour(): t = tt(.9); return bp(rng.standard_normal(len(t)), 500, 2600) * (.6 + .4 * np.sin(2 * np.pi * (9 + 6 * t) * t)) * np.sin(np.pi * t / .9)
 def crack(): t = tt(.2); return bp(rng.standard_normal(len(t)), 900, 6000) * np.exp(-t * 40) + .5 * np.concatenate([np.zeros(int(.05 * SR)), (bp(rng.standard_normal(len(t)), 1500, 7000) * np.exp(-t * 60))])[:len(t)]
-SY = dict(drip=drip, drip2=lambda: drip(1.25), drip3=lambda: drip(.86), spark=spark, powerdown=down, steam=steam, cool=cool, pour=pour, crack=crack)
+def splash(): t = tt(1.1); return bp(rng.standard_normal(len(t)), 350, 5200) * (np.exp(-t * 7) + .35 * np.exp(-((t - .28) / .12) ** 2)) + sum(np.roll(np.pad(drip(1 + .3 * k), (0, len(t) - int(.22 * SR))), int((.25 + .17 * k) * SR)) * .5 for k in range(4))
+def dig(): t = tt(.42); return bp(rng.standard_normal(len(t)), 500, 4200) * np.minimum(1, t * 60) * np.exp(-t * 11) + .7 * lp(rng.standard_normal(len(t)), 260) * np.exp(-t * 16) * 4
+def rumble():
+    t = tt(2.3); e = np.minimum(1, t * 6) * np.exp(-t * 1.5); x = lp(rng.standard_normal(len(t)), 170) * 7 * e
+    for k in range(26): q = .1 + 1.6 * rng.random(); r = tt(.16); n = bp(rng.standard_normal(len(r)), 180, 1700) * np.exp(-r * 34); i = int(q * SR); x[i:i + len(n)] += n * (.5 + rng.random()) * np.exp(-q)
+    return x
+def stone(): t = tt(.24); return (np.sin(2 * np.pi * 520 * t) + .7 * np.sin(2 * np.pi * 913 * t) + .5 * np.sin(2 * np.pi * 1487 * t)) * np.exp(-t * 48) + .9 * lp(rng.standard_normal(len(t)), 900) * np.exp(-t * 60) * 2
+def chisel(): t = tt(.3); return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d in ((2860, 26), (4310, 34), (6120, 44))) + bp(rng.standard_normal(len(t)), 2500, 9000) * np.exp(-t * 90)
+def crowd():
+    t = tt(2.6); x = np.zeros(len(t))
+    for k in range(9): f0 = rng.uniform(120, 260); vb = np.cumsum(f0 * (1 + .09 * np.sin(2 * np.pi * rng.uniform(2.2, 4.4) * t + k))) / SR; g = np.maximum(0, np.sin(2 * np.pi * rng.uniform(1.6, 3.1) * t + k * 2)) ** 1.5; z = signal.sawtooth(2 * np.pi * vb); x += (bp(z, 450, 900) + .6 * bp(z, 1100, 2300)) * g
+    return x * np.minimum(1, t * 5) * np.minimum(1, (2.6 - t) * 2.5)
+def coo(): t = tt(.95); f = 330 + 70 * np.sin(2 * np.pi * 1.6 * t); g = np.exp(-((t - .18) / .1) ** 2) + 1.2 * np.exp(-((t - .56) / .17) ** 2); return np.sin(2 * np.pi * np.cumsum(f) / SR + .8 * np.sin(2 * np.pi * 24 * t)) * g
+def flap(): t = tt(.6); return bp(rng.standard_normal(len(t)), 300, 2600) * np.maximum(0, np.sin(2 * np.pi * 13 * t)) ** 3 * np.exp(-t * 2.2)
+def bell(): t = tt(2.4); return sum(np.sin(2 * np.pi * 587 * r * t) * np.exp(-t * d) / (i + 1) for i, (r, d) in enumerate(((1, 1.5), (2.01, 2.1), (2.76, 2.8), (4.07, 4), (5.4, 6))))
+def gbell(): t = tt(.7); return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * 9) for f in (1870, 2540, 3380)) + .7 * np.roll(sum(np.sin(2 * np.pi * f * t) * np.exp(-t * 11) for f in (1870, 2540)), int(.17 * SR))
+def birds():
+    t = tt(1.5); x = np.zeros(len(t))
+    for k in range(7): q = .1 + k * .19 + .05 * rng.random(); r = tt(.09); n = np.sin(2 * np.pi * np.cumsum(3100 + 1500 * np.sin(np.pi * r / .09) + 500 * rng.random()) / SR) * np.sin(np.pi * r / .09); i = int(q * SR); x[i:i + len(n)] += n
+    return x
+def rewind(): t = tt(1.9); f = 240 * 2 ** (t * 1.9); return (np.sin(2 * np.pi * np.cumsum(f) / SR) * .3 + bp(rng.standard_normal(len(t)), 700, 6500) * .8) * (t / 1.9) ** 1.6
+SY = dict(splash=splash, dig=dig, rumble=rumble, stone=stone, chisel=chisel, crowd=crowd, coo=coo, flap=flap, bell=bell, gbell=gbell, birds=birds, rewind=rewind, drip=drip, drip2=lambda: drip(1.25), drip3=lambda: drip(.86), spark=spark, powerdown=down, steam=steam, cool=cool, pour=pour, crack=crack)
 def load(n):
     if n in SY: return SY[n]()
     s, x = wavfile.read(P / f'public/sfx/{n}.wav'); x = x.astype(np.float64) / 32768; x = x if x.ndim == 1 else x.mean(1); return signal.resample_poly(x, SR, s) if s != SR else x
@@ -35,7 +56,7 @@ def put(b, x, t, g, pan=0.):
 C = json.loads((P / f'src/videos/{ST}/sfx.json').read_text(encoding='utf-8'))
 for shot, word, off, s, g, why in C: x = load(s); put(fx, x, T(shot, word) + off, .3 * VR / arms(x) * g, float(rng.uniform(-.25, .25)))
 # ambience: day bazaar air + fire crackle; night crickets
-am = np.zeros((N, 2)); t = np.arange(N) / SR; NG = json.loads((P / f'src/videos/{ST}/mix.json').read_text(encoding='utf-8')); dk = T(*NG['night']); bk = SHOT[NG['morning']]; air = lp(rng.standard_normal(N), 500); air /= np.abs(air).max(); day = np.maximum(np.clip((dk - t) * 8, 0, 1), np.clip((t - bk) * 8, 0, 1))
+am = np.zeros((N, 2)); t = np.arange(N) / SR; NG = json.loads((P / f'src/videos/{ST}/mix.json').read_text(encoding='utf-8')); dk = T(*NG['night']); bk = SHOT[NG['morning']] if 'morning' in NG else 1e9; air = lp(rng.standard_normal(N), 500); air /= np.abs(air).max(); day = np.maximum(np.clip((dk - t) * 8, 0, 1), np.clip((t - bk) * 8, 0, 1))
 am += (air * .012 * (day + .5))[:, None]; cr = np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 27 * t) > 0) * (np.sin(2 * np.pi * 1.15 * t) > .1) * .009 * (1 - day); am[:, 0] += cr * .6; am[:, 1] += np.roll(cr, 9000)
 for q in np.arange(0, N / SR, .23): put(am, crack(), q + rng.uniform(0, .2), .012 * rng.random(), -.5)
 # music: 104 bpm, tanpura drone, plucked motif in D (bilawal), tabla-like drums; thins out for the blackout, returns bright

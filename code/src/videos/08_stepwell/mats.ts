@@ -24,7 +24,7 @@ const KIND: Record<string, string> = {
   earth: `float wob=(fbm(vec3(P.xz*.16,1.))-.5)*1.5,y=P.y+wob,b=fbm(P*3.2),f=fbm(P*vec3(1.2,7.,1.2));vec2 q=abs(N.x)>.6?P.zy:abs(N.y)>.6?P.xz:P.xy;
     vec3 c0=vec3(.36,.22,.11),c1=vec3(.60,.34,.16),c2=vec3(.70,.47,.25),c3=vec3(.50,.29,.17),c4=vec3(.42,.30,.22);
     alb=mix(c1,c0,smoothstep(-.75,-.2,y));alb=mix(alb,c2,smoothstep(-2.4,-2.9,y));alb=mix(alb,c3,smoothstep(-4.4,-4.7,y));alb=mix(alb,c4,smoothstep(-5.5,-6.1,y));alb=mix(alb,c2*.8,smoothstep(-11.,-12.,y));alb=mix(alb,c3*.82,smoothstep(-15.,-15.6,y));
-    alb*=.72+.36*b+.22*f;vec3 s=vor(q*vec2(1.5,2.1)+wob*.3);float dst=length(cameraPosition-P),nr=smoothstep(34.,16.,dst);float st=smoothstep(.36,.24,s.x)*step(.70,s.z)*smoothstep(-.7,-1.2,y)*nr;vec3 s2=vor(q*5.);float gr=smoothstep(.36,.2,s2.x)*smoothstep(.45,0.,abs(y+3.05))*.8*mix(.35,1.,nr);
+    alb*=.72+.36*b+.22*f;vec3 s=vor(q*vec2(1.5,2.1)+wob*.3);float dst=length(cameraPosition-P),nr=smoothstep(34.,16.,dst);float st=smoothstep(.36,.24,s.x)*step(.80,s.z)*smoothstep(-.7,-1.2,y)*nr;vec3 s2=vor(q*5.);float gr=smoothstep(.36,.2,s2.x)*smoothstep(.45,0.,abs(y+3.05))*.8*mix(.35,1.,nr);
     alb=mix(alb,mix(vec3(.40,.33,.27),vec3(.29,.25,.23),s.z)*(.7+.5*b),st);alb=mix(alb,vec3(.46,.39,.31)*(.6+.6*s2.z),gr);
     float aq=smoothstep(-5.3,-6.2,y)*smoothstep(-12.5,-10.8,y);alb=mix(alb,alb*vec3(.50,.56,.62),aq*.8);wetK=max(wetK,aq*.75);h=b*.10+st*.16*(1.-s.x*2.)+gr*.07+f*.05;ro=.95;`,
   // dressed sandstone: courses, joints, chipped edges, water marks
@@ -65,7 +65,7 @@ export const mk = (kind: keyof typeof KIND | string, o: THREE.MeshStandardMateri
        ${dry ? 'under=0.;near=0.;wetK=0.;' : ''}
        ${KIND[kind]}
        ${ph ? `{vec3 q=triP(P*${ph[1].toFixed(2)},N);alb*=mix(vec3(1.),q,${ph[2].toFixed(2)});h+=(dot(q,vec3(.33))-1.)*.045;}` : ''}
-       {float dp=smoothstep(-1.,-19.5,P.y)*inH*step(6.,uHole);alb*=mix(vec3(1.),vec3(.40,.44,.54),dp);}
+       {float dp=smoothstep(-1.,-19.5,P.y)*inH*step(6.,uHole);alb*=mix(vec3(1.),vec3(.34,.40,.52),dp);}
        alb*=1.-.34*uCloud*smoothstep(.50,.66,fbm(vec3(P.xz*.045+vec2(uTime*.11,uTime*.05),2.)))*step(.2,N.y+.6)*(1.-uDusk);
        wetK*=step(-90.,uWy);alb*=mix(1.,.52,wetK*.9);ro=mix(ro,.16+.12*h13(floor(P*40.)),wetK*.85);h*=1.-.35*wetK;
        alb=mix(alb,alb*vec3(.45,.86,.92),under*(1.-exp(-max(0.,uWy-P.y)*.9)));
