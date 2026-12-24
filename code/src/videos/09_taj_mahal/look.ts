@@ -15,7 +15,7 @@ export const CHAR_TINT = (f: number) => '#' + new THREE.Color('#fffaf0').lerp(ne
 export const FOG = (f: number) => { const w = W(f / 30), dawn = 1 - seg(w.el, 0.3, 0.7); return {color: '#' + new THREE.Color('#a9b6c2').lerp(new THREE.Color('#d39a72'), dawn).lerp(new THREE.Color('#141c3a'), w.night).getHexString(), near: mix(60, 40, dawn), far: mix(430, 330, dawn)}; };
 export const MOOD = (_f: number) => 0;
 /** corner shadows stay soft where people stand close to walls */
-export const DOF = 0.1, NOISE = 0.01, VIG = 0.7, SH = 0.94, AO = 0.6, AOR = 0.8;
+export const DOF = 0.1, NOISE = 0.01, VIG = 0.7, SH = 0.94, AO = 0.8, AOR = 0.9, HALO = 0;
 const G = {ky: [0.0, 0.075, 0.245, 0.55, 0.85, 0.965, 1], sat: [1.02, 1.06, 0.96], tintS: [0.012, 0.004], tintM: [0.0, 0.003], tintH: [-0.006, 0.008]};
 export const GRADE = {day: G, golden: G, workshop: G};
 export const COLOUR = {day: {vib: [0.08, 0.05, 0.1, 0.4], hue: [0.2, -0.05, 0.05, -0.1], hue2: [0.0, 0.3]}};
