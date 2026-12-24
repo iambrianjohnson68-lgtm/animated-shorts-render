@@ -45,7 +45,7 @@ const at = (t: number): Well => {
     st: cl((t - T.st0) / (T.st1 - T.st0)), S: open > 0 ? mix(SW + 0.3, S0, open) : 0, G, zc: seg(t, R.cool + 1.2, R.cool + 1.5) * 60, pal: seg(t, T.pal0, T.pal1), dusk,
     heat: Math.max(seg(t, R.dry - 0.3, R.dry + 0.5) * (1 - seg(t, T.dig0, T.dig0 + 0.8)), seg(t, T.low0 - 0.2, T.low0 + 0.6) * (1 - seg(t, R.stair, R.stair + 0.8)), seg(t, R.wide, R.wide + 0.6) * (1 - seg(t, T.nar0, T.nar0 + 1))),
     crack: Math.max(dry * (1 - dig), ev * (1 - deep)),
-    az: mix(mix(mix(-3.06, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.2, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
+    az: mix(mix(mix(-3.06, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.265, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
 };
 /** the ending runs the whole build backwards into the first frame, so the video loops */
 export const clockOf = (t: number) => { if (t <= T.back0) return t; const u = sm((t - T.back0) / (T.back1 - T.back0)); return T.back0 * (1 - u) ** 0.8; };
