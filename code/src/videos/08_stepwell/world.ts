@@ -44,7 +44,7 @@ const at = (t: number): Well => {
   if (t > T.open0 + 0.55) yw = -H * G + mix(mix(0.6, 0.1, ev), 0.5, deep);
   const dusk = seg(t, T.dusk0, T.dusk1);
   return {w: t < HITS[2] + 0.25 ? SW * (0.5 * hit[0] + 0.28 * hit[1] + 0.22 * hit[2]) : SW, d: t < HITS[2] + 0.25 ? 1.55 * pit : mix(1.55, DEEP, dig), dug: dig, yw, pool: mix(mix(1, 0.5, ev), 1, deep), stone: cl((t - T.wall0) / (T.wall1 - T.wall0)), rub: fall, dust: Math.max(cl((t - T.fall) / 0.25) * (1 - seg(t, T.fall + 0.7, T.fall + 2.4)), open * (1 - seg(t, T.open1, T.open1 + 1.2)) * 1.0),
-    st: cl((t - T.st0) / (T.st1 - T.st0)), S: open > 0 ? mix(SW + 0.3, S0, open) : 0, G, zc: t < HITS[0] ? 60 : t < HITS[0] + 0.13 ? 8 * (1 - (t - HITS[0]) / 0.13) : seg(t, R.cool + 0.45, R.cool + 0.7) * 60, pal: seg(t, T.pal0, T.pal1), dusk,
+    st: cl((t - T.st0) / (T.st1 - T.st0)), S: open > 0 ? mix(SW + 0.3, S0, open) : 0, G, zc: t < HITS[0] ? 60 : seg(t, R.cool + 0.45, R.cool + 0.7) * 60, pal: seg(t, T.pal0, T.pal1), dusk,
     heat: Math.max(0.8 * (1 - seg(t, T.fill0 - 0.4, T.fill0 + 0.3)), seg(t, R.dry - 0.3, R.dry + 0.5) * (1 - seg(t, T.dig0, T.dig0 + 0.8)), seg(t, T.low0 - 0.2, T.low0 + 0.6) * (1 - seg(t, R.stair, R.stair + 0.8))),
     crack: Math.max(dry * (1 - dig), ev * (1 - deep)),
     az: mix(mix(mix(-3.06, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.265, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
@@ -52,7 +52,7 @@ const at = (t: number): Well => {
 /** the ending runs the whole build backwards into the first frame, so the video loops */
 export const clockOf = (t: number) => { if (t <= T.back0) return t; const u = sm((t - T.back0) / (T.back1 - T.back0)); return T.back0 * (1 - u) ** 0.8; };
 const memo = new Map<number, Well>();
-export const W = (t: number): Well => { const k = Math.round(t * 3000); let v = memo.get(k); if (!v) { const c = clockOf(t); v = at(c); if (t > T.back0) { const u = cl((t - T.back0) / (T.back1 - T.back0)); v = {...v, zc: c < HITS[0] + 0.13 ? v.zc : 60 * (1 - seg(u, 0.52, 0.72)), dusk: T.back0 > T.dusk1 ? (1 - sm(u)) ** 1.5 : v.dusk}; } if (memo.size > 400) memo.clear(); memo.set(k, v); } return v; };
+export const W = (t: number): Well => { const k = Math.round(t * 3000); let v = memo.get(k); if (!v) { const c = clockOf(t); v = at(c); if (t > T.back0) { const u = cl((t - T.back0) / (T.back1 - T.back0)); v = {...v, zc: c < HITS[0] ? 60 : 60 * (1 - seg(u, 0.52, 0.72)), dusk: T.back0 > T.dusk1 ? (1 - sm(u)) ** 1.5 : v.dusk}; } if (memo.size > 400) memo.clear(); memo.set(k, v); } return v; };
 /** unit vector towards the sun */
 export const sunDir = (t: number): V3 => { const w = W(t), c = Math.cos(w.el); return [Math.sin(w.az) * c, Math.sin(w.el), Math.cos(w.az) * c]; };
 
