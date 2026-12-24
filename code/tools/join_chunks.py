@@ -18,7 +18,7 @@ for f in sorted(redo.glob('cr*.mp4')) if redo else []:
     for k, x in enumerate(frames(f)): new[int(f.stem[2:]) + k] = x
 print(f'{len(new)} redone frames loaded', flush=True)
 enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', size, '-r', '30', '-i', '-', '-ss', str(a / 30), '-i', mix, '-map', '0:v', '-map', '1:a',
-    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-r', '30', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
+    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-r', '30', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709',
     '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
 n = 0; used = 0
 for k, s in enumerate(range(a, b + 1, step)):
