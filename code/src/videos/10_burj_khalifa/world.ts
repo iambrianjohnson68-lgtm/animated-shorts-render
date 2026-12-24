@@ -1,6 +1,6 @@
 // 10 burj khalifa - one place: open desert, the tower at the origin, camera side +z. Metres at about 1:13.8 (60 m here = 828 m; labels give the real sizes).
 import {TOTAL, type V3} from '../../engine/core/clock';
-import {SHOT_REAL, WORDS_REAL, END_REAL} from './timeline';
+import {SHOT_REAL, SHOT_START, WORDS_REAL, END_REAL} from './timeline';
 export type P3 = V3;
 const norm = (s: string) => s.normalize('NFC').replace(/[\u0964\u0965]|[^\u0900-\u097Fa-z0-9]/gi, '');
 export const endOf = (n: string) => { const L = Object.entries(SHOT_REAL).sort((a, b) => a[1] - b[1]), i = L.findIndex((q) => q[0] === n); return i + 1 < L.length ? L[i + 1][1] : END_REAL; };
@@ -52,5 +52,4 @@ for (let i = 1; i < TK.length; i++) if (TK[i] <= TK[i - 1]) throw new Error(`cam
 const TAN = flat.map((v, i) => v.map((x, j) => { if (i === 0 || i === flat.length - 1) return 0; const a = (x - flat[i - 1][j]) / (TK[i] - TK[i - 1]), b = (flat[i + 1][j] - x) / (TK[i + 1] - TK[i]); return a * b <= 0 ? 0 : (2 * a * b) / (a + b); }));
 export const camKey = (t: number) => { let i = 0; while (i + 2 < TK.length && TK[i + 1] <= t) i++; const h = TK[i + 1] - TK[i], u = cl((t - TK[i]) / h), u2 = u * u, u3 = u2 * u; return flat[i].map((a, j) => (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * h * TAN[i][j] + (-2 * u3 + 3 * u2) * flat[i + 1][j] + (u3 - u2) * h * TAN[i + 1][j]); };
 export const LAST = (TOTAL - 1) / 30;
-export const shotOf = (t: number) => { let best = 'hook', bt = -1; for (const [k, v] of Object.entries(SHOT_REAL)) if (Math.round(v * 30) <= t * 30 + 1e-3 && v > bt) { bt = v; best = k; } return best; };
-void YG;
+export const shotOf = (t: number) => { let best = 'hook', bt = -1; for (const [k, v] of Object.entries(SHOT_START)) if (v <= t * 30 + 1e-3 && v > bt) { bt = v; best = k; } return best; };
