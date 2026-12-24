@@ -20,11 +20,12 @@ export const layer = (i: number) => (i < 12 ? 14.3 - i * 0.15 : 12.5 - (i - 12) 
 export const RUP = 7.4, ramp = (k: number, u: number): V3 => [(k % 2 ? -1 : 1) * (-13 + 26 * u), PH0 + RUP * (k + u) + 0.32, 15.75 - 0.32 * k], HOME: V3 = [-0.4, 0, 52];
 // ---- moments ----
 export const T = {
-  ghost1: TW('hook', 'कहाँ') + 0.1, ghost2: TW('hook', 'कहाँ') + 0.75, tryUp: R.river - 0.3, tryTop: R.sink - 0.1, sink: TW('sink', 'नींव') + 0.05, sink1: TW('sink', 'लगी') + 0.35,
-  drop: R.wells + 0.02, dig0: TW('wells', 'गहरे') - 0.1, dig1: TW('wells', 'उन्हें') - 0.15, fill0: TW('wells', 'उन्हें') - 0.05, fill1: TW('wells', 'दोगे') - 0.05, plinth: TW('wells', 'दोगे') - 0.1, plinth1: R.marble - 0.05,
-  truck0: TW('marble', 'और') - 0.05, truck1: TW('marble', 'नहीं'), eleph: R.elephant - 0.35, body0: R.elephant + 0.6, body1: R.lift + 0.2,
-  br0: TW('bricks', 'आप') + 0.05, br1: TW('bricks', 'खड़ा') + 0.25, up1: TW('bricks', 'दोगे') + 0.2, min0: R.minar - 0.35, min1: R.minar + 0.15, quake0: TW('minar', 'आया') - 0.35, quake1: TW('minar', 'आपकी') + 0.2, lean0: TW('minar', 'मीनारें') + 0.2, lean1: TW('minar', 'पर') + 0.02, fix0: TW('fix', 'उन्हें'), fix1: TW('fix', 'बाहर') + 0.25,
-  crowd: R.clear - 0.5, take0: TW('clear', 'जो') - 0.1, take1: R.night + 0.55, nig0: TW('clear', 'उसकी') - 0.35, nig1: R.night + 0.15, dawn0: TW('night', 'सब'), dawn1: R.done + 0.25, tick: R.ticket, back0: TW('ticket', 'टिकट') + 0.1, back1: END - 0.1,
+  // order of every step: it is built, it stands for a moment, and only then - on its own word - it fails
+  ghost1: TW('hook', 'कहाँ') + 0.1, ghost2: TW('hook', 'कहाँ') + 0.75, tryUp: TW('river', 'आप') - 0.1, tryTop: TW('river', 'खड़ी') + 0.15, sink: TW('sink', 'धँसने') - 0.12, sink1: TW('sink', 'लगी') + 0.55,
+  drop: R.wells + 0.02, dig0: TW('wells', 'गहरे') - 0.1, dig1: TW('wells', 'खोदकर') + 0.3, fill0: TW('wells', 'पत्थर') - 0.2, fill1: TW('wells', 'दोगे') + 0.2, plinth: TW('wells', 'नींव') - 0.15, plinth1: TW('wells', 'पक्की') + 0.1,
+  truck0: TW('marble', 'और') - 0.05, truck1: TW('marble', 'नहीं'), eleph: R.elephant - 0.35, arr: TW('elephant', 'और') - 0.1, set: TW('elephant', 'पहुँच'), body0: R.elephant + 0.4, body1: R.elephant + 1.4,
+  br0: TW('bricks', 'आप') + 0.05, br1: TW('bricks', 'खड़ा') + 0.25, up1: TW('bricks', 'दोगे') + 0.2, min0: TW('minar', 'चार') - 0.1, min1: TW('minar', 'मीनारें') + 0.35, quake0: TW('quake', 'आया') - 0.35, quake1: TW('quake', 'कहाँ') + 0.1, lean0: TW('quake', 'गिरेंगी') - 0.1, lean1: TW('quake', 'इमारत') + 0.2, fix0: TW('fix', 'उन्हें'), fix1: TW('fix', 'बाहर') + 0.25,
+  crowd: TW('clear', 'कौन') - 0.2, take0: TW('clear', 'जो') - 0.1, take1: R.night + 0.55, nig0: TW('clear', 'उसकी') - 0.35, nig1: R.night + 0.15, dawn0: TW('night', 'सब'), dawn1: R.done + 0.25, tick: R.ticket, back0: TW('ticket', 'टिकट') + 0.1, back1: END - 0.1,
 };
 export type World = {ask: number; tr: number; sunk: number; drop: number; dig: number; fill: number; pl: number; yb: number; br: number; gone: number; mi: number; lean: number; quake: number; night: number; el: number; az: number; garden: number; heat: number};
 export const W = (t: number): World => {
@@ -37,19 +38,20 @@ export const W = (t: number): World => {
     el: mix(mix(mix(0.24, 0.85, seg(t, R.river, R.marble)), 0.62, seg(t, R.lift, R.clear)), 0.26, done || t > T.nig1 ? 1 : seg(t, R.clear, T.nig0)), az: mix(mix(-2.72, -0.62, seg(t, R.river, R.wells)), -2.72, t > T.nig1 ? 1 : 0), garden: seg(t, R.night + 0.3, R.night + 0.35), heat: 0.35 * seg(t, R.river, R.wells) * (1 - night)}; };
 export const sunDir = (t: number): V3 => { const w = W(t), c = Math.cos(w.el); return [Math.sin(w.az) * c, Math.sin(w.el), Math.cos(w.az) * c]; };
 /** what the river of light shines on: far places have their own shadow box */
-export const place = (t: number): 'site' | 'road' | 'hill' => (t > R.marble + 0.05 && t < R.lift - 0.12 ? (t > TW('marble', 'किलोमीटर') - 0.1 && t < T.truck0 - 0.15 ? 'hill' : 'road') : 'site');
+export const place = (t: number): 'site' | 'road' | 'hill' => (t > R.marble + 0.05 && t < T.arr ? (t > TW('marble', 'किलोमीटर') - 0.1 && t < T.truck0 - 0.15 ? 'hill' : 'road') : 'site');
 export const ROAD: P3 = [58, 0, 34], HILL: P3 = [262, 0, 20];
 // ---- camera ----
 type Key = [number, V3, V3, number];
-const F0: [V3, V3, number] = [[0.0, 4.9, 57.4], [-0.35, 0.55, 48.6], 56];
+const F0: [V3, V3, number] = [[0.0, 3.7, 57.0], [-0.35, 0.75, 49.6], 54];
 const KEYS: Key[] = [
-  [0, ...F0], [TW('hook', 'सुंदर'), [1.6, 7.4, 58.6], [-0.3, 0.2, 46.8], 56], [T.ghost1 - 0.1, [0.8, 5.6, 58.2], [-0.35, 0.5, 48.2], 54], [T.ghost2 + 0.1, [-0.3, 1.3, 54.7], [-0.4, 1.14, 51], 46], [R.river - 0.55, [-0.32, 1.3, 54.8], [-0.4, 1.14, 51], 46], [R.river - 0.12, [-2.6, 5.2, 44], [-0.6, 2.4, 14], 50],
-  [TW('river', 'किनारे'), [-5.5, 6.4, 36], [1.2, 2.2, 6], 50], [R.sink, [-4.5, 3.2, 33], [1.6, 2.6, 10], 47], [T.sink1, [-1.2, 2.2, 30.5], [2.0, 1.4, 12], 44],
-  [T.dig0 + 0.3, [0.5, 1.2, 45], [0, -3.0, ZC], 48], [T.dig1, [-2.5, -2.6, 45], [-0.5, -5.0, ZC], 48], [T.fill1, [2.5, -3.2, 43], [0.4, -4.6, ZC], 48], [R.marble - 0.1, [3.5, 4.2, 47], [0, 1.0, 6], 48],
-  [R.marble + 0.06, [51.6, 2.3, 39.2], [66, 3.0, 31.6], 46], [TW('marble', 'सैकड़ों') + 0.02, [51.8, 2.4, 39.1], [66, 3.5, 31.6], 46], [TW('marble', 'दूर'), [205, 12, 47], [HILL[0], 14, 10], 52], [T.truck0 - 0.25, [212, 14, 50], [HILL[0], 15, 8], 52], [T.truck0 - 0.1, [60.6, 2.2, 45.2], [58.0, 1.75, 33], 48], [R.elephant - 0.3, [60.0, 2.0, 43.4], [58.1, 1.6, 33], 47],
-  [R.elephant + 0.1, [41.5, 2.7, 41.2], [60, 2.5, 32.6], 50], [TW('elephant', 'लगाओगे'), [36.5, 4.6, 43.5], [62, 2.2, 32.4], 52], [R.lift - 0.14, [35, 5.6, 44.5], [64, 2.0, 32.4], 52],
-  [R.lift + 0.02, [3.2, 1.0, 30.5], [0.6, 2.0, 20], 50], [TW('lift', 'पत्थर') + 0.2, [2.6, 1.1, 30.0], [0.2, 1.7, 21], 46], [TW('lift', 'ऊपर'), [3.6, 0.8, 33.5], [0, 13.5, 0], 62], [R.bricks - 0.15, [4.4, 1.2, 36], [0, 14, 0], 62],
-  [TW('bricks', 'ईंटों'), [15, 6, 48], [0, 10.5, 0], 58], [R.minar - 0.45, [17, 15, 66], [0, 12, 0], 56], [T.quake1, [6, 13, 86], [0, 9.5, 0], 56], [TW('minar', 'गिरेंगी'), [2, 12, 86], [0, 10.5, 0], 56], [T.lean1 + 0.2, [0.5, 11, 78], [0, 11, 0], 56], [T.fix1 + 0.2, [-2, 12, 86], [0, 9.5, 0], 56], [T.crowd - 0.1, [-7, 5.5, 56], [0, 6.0, 8], 52],
+  [0, ...F0], [TW('hook', 'सुंदर'), [2.2, 9.5, 58.4], [-0.3, 0.0, 45.8], 56], [T.ghost1 - 0.1, [1.0, 6.4, 58.2], [-0.35, 0.5, 47.6], 54], [T.ghost2 + 0.1, [-0.3, 1.3, 54.7], [-0.4, 1.14, 51], 46], [R.river - 0.5, [-0.32, 1.3, 54.8], [-0.4, 1.14, 51], 46], [R.river - 0.05, [-2.6, 5.2, 44], [-0.6, 2.4, 14], 50],
+  [TW('river', 'किनारे'), [-5.5, 6.4, 36], [1.2, 2.2, 6], 50], [T.tryTop, [-5.2, 4.6, 33], [1.4, 3.0, 8], 48], [T.sink - 0.1, [-4.0, 3.4, 32], [1.7, 2.7, 10], 47], [T.sink1, [-1.2, 2.2, 30.5], [2.0, 1.4, 12], 44],
+  [T.dig0 + 0.3, [0.5, 1.2, 45], [0, -3.0, ZC], 48], [T.dig1, [-2.5, -2.6, 45], [-0.5, -5.0, ZC], 48], [T.fill1, [2.5, -3.2, 43], [0.4, -4.6, ZC], 48], [T.plinth1 + 0.1, [3.5, 4.6, 47], [0, 1.0, 6], 48], [R.marble - 0.08, [3.0, 5.0, 46], [0, 1.2, 6], 48],
+  [R.marble + 0.08, [51.6, 2.3, 39.2], [66, 3.0, 31.6], 46], [TW('marble', 'सैकड़ों') + 0.02, [51.8, 2.4, 39.1], [66, 3.5, 31.6], 46], [TW('marble', 'दूर'), [205, 12, 47], [HILL[0], 14, 10], 52], [T.truck0 - 0.25, [212, 14, 50], [HILL[0], 15, 8], 52], [T.truck0 - 0.1, [60.6, 2.2, 45.2], [58.0, 1.75, 33], 48], [R.elephant - 0.3, [60.0, 2.0, 43.4], [58.1, 1.6, 33], 47],
+  [R.elephant + 0.1, [41.5, 2.7, 41.2], [60, 2.5, 32.6], 50], [T.arr - 0.25, [36.5, 4.4, 43.5], [62, 2.2, 32.4], 52], [T.arr - 0.12, [36.2, 4.5, 43.8], [62, 2.2, 32.4], 52],
+  [T.arr + 0.04, [2.6, 2.5, 34.5], [1.6, 1.9, 20], 52], [R.lift - 0.05, [2.8, 1.9, 32.6], [1.2, 1.8, 20], 50],
+  [TW('lift', 'पत्थर') + 0.2, [2.6, 1.1, 30.0], [0.2, 1.7, 21], 46], [TW('lift', 'ऊपर'), [3.6, 0.8, 33.5], [0, 13.5, 0], 62], [R.bricks - 0.15, [4.4, 1.2, 36], [0, 14, 0], 62],
+  [TW('bricks', 'ईंटों'), [15, 6, 48], [0, 10.5, 0], 58], [T.up1 + 0.1, [17, 13, 62], [0, 11.5, 0], 56], [T.min0 + 0.3, [14, 12, 80], [0, 9.5, 0], 56], [R.quake - 0.1, [9, 12.5, 86], [0, 9.0, 0], 56], [T.quake1, [6, 13, 86], [0, 9.5, 0], 56], [T.lean0 + 0.2, [2, 12, 84], [0, 10.5, 0], 56], [T.lean1 + 0.25, [0.5, 11, 78], [0, 11, 0], 56], [T.fix1 + 0.25, [-2, 12, 86], [0, 9.5, 0], 56], [R.clear - 0.05, [-6, 8.5, 70], [0, 8.0, 4], 54],
   [TW('clear', 'कौन'), [-1.6, 1.9, 32.2], [-0.5, 2.5, 20], 52], [TW('clear', 'बोला') + 0.2, [-0.9, 1.75, 31.0], [-0.5, 2.3, 20], 52], [T.take0 + 0.75, [6, 6, 46], [0, 9, 0], 54], [R.night + 0.3, [5, 9, 58], [0, 11, 0], 52], [R.done - 0.1, [0.4, 5.0, 68], [0, 11.5, 0], 48],
   [R.done + 0.9, [0, 2.2, 62], [0, 11.6, 0], 48], [TW('done', 'बना') + 0.1, [0, 2.6, 52], [0, 12.4, 0], 50], [R.ticket + 0.2, [-0.9, 2.3, 46.8], [-5.6, 3.0, 33], 54], [T.back0 - 0.12, [-2.3, 1.7, 43.2], [-4.9, 1.75, 36], 50], [T.back1, ...F0], [END + 0.4, ...F0],
 ];

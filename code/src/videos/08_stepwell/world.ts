@@ -3,10 +3,11 @@
 import {TOTAL, type V3} from '../../engine/core/clock';
 import {SHOT_REAL, WORDS_REAL, END_REAL} from './timeline';
 export type P3 = V3;
-const norm = (s: string) => s.normalize('NFC').replace(/[^\u0900-\u097Fa-z0-9]/gi, '');
+const norm = (s: string) => s.normalize('NFC').replace(/[\u0964\u0965]|[^\u0900-\u097Fa-z0-9]/gi, '');
 const next = (n: string) => { const L = Object.entries(SHOT_REAL).sort((a, b) => a[1] - b[1]), i = L.findIndex((q) => q[0] === n); return i + 1 < L.length ? L[i + 1][1] : END_REAL; };
 export const TW = (shot: string, word: string, n = 1) => { const a = SHOT_REAL[shot], b = next(shot); let k = 0; for (const w of WORDS_REAL) if (w[1] >= a - 0.01 && w[1] < b - 0.01 && norm(w[0]) === norm(word) && ++k === n) return w[1]; throw new Error(`word ${word} not in ${shot}`); };
-export const R: Record<string, number> = SHOT_REAL, END = END_REAL, endOf = next;
+/** two places the camera visits inside the last build line: the bottom of the well and the palace */
+export const R: Record<string, number> = {...SHOT_REAL, cool: TW('narrow', 'और') - 0.05, palace: SHOT_REAL.done - 0.15}, END = END_REAL, endOf = next;
 export const shotOf = (t: number) => { let best = 'hook', bt = -1; for (const [k, v] of Object.entries(SHOT_REAL)) if (Math.round(v * 30) <= t * 30 + 1e-3 && v > bt) { bt = v; best = k; } return best; };
 export const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (x: number) => { const u = cl(x); return u * u * (3 - 2 * u); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** smooth step between two moments */
@@ -27,11 +28,12 @@ export const SW = 1.6, DEEP = 10, STN = 0.3, TABLE = -5.6, LOW = -9.15, ST = {n:
 export const P0 = SHOT_REAL.pit, HITS = [P0 + 0.27, P0 + 0.62, P0 + 0.95];
 export const T = {
   out: TW('pit', 'बारिश') - 0.2, fill0: TW('pit', 'बारिश') - 0.1, fill1: TW('pit', 'बारिश') + 0.9, ready: TW('pit', 'तैयार') + 0.02,
-  dry0: R.dry - 0.8, dry1: TW('dry', 'सूख') + 0.25, dig0: R.deep - 0.1, dig1: R.fall - 0.45, wat0: R.fall - 0.44, wat1: R.fall - 0.02,
-  fall: TW('fall', 'ढह') - 0.1, clear: R.wall, wall0: R.wall + 0.2, wall1: endOf('wall') - 0.2, low0: R.rope + 0.15, low1: TW('rope', 'नीचे') + 0.35, rope: TW('rope', 'रस्सी'),
-  st0: R.stair + 0.05, st1: endOf('stair') - 0.25, open0: R.three - 0.1, open1: R.three + 0.95, t4: R.narrow - 0.05, evap0: 1e6, evap1: 1e6 + 1,
-  nar0: R.narrow, nar1: TW('narrow', 'मंज़िल') + 0.1, st3500: TW('narrow', 'हज़ार'), cut0: TW('cool', 'डिग्री') + 0.1, cut1: TW('cool', 'डिग्री') + 1.0, pal0: TW('cool', 'डिग्री') + 0.75, pal1: TW('cool', 'डिग्री') + 1.85,
-  dove: TW('palace', 'कबूतर') + 0.1, dusk0: TW('palace', 'जो') - 0.1, dusk1: R.done + 0.5, back0: TW('done', 'शुरू') - 0.05, back1: END - 0.1,
+  // every failure starts on its own word, never before the thing has worked
+  dry0: TW('dry', 'गर्मी') - 0.05, dry1: TW('dry', 'सूख') + 0.25, dig0: R.deep + 0.05, dig1: TW('deep', 'खोदोगे') + 0.2, wat0: TW('deep', 'ज़मीन') - 0.1, wat1: TW('deep', 'पानी') + 0.25,
+  fall: TW('fall', 'ढह') - 0.12, clear: R.wall, wall0: TW('wall', 'चारों') - 0.3, wall1: TW('wall', 'बनाओगे') + 0.35, low0: TW('rope', 'पानी') - 0.1, low1: TW('rope', 'नीचे') + 0.35, rope: TW('rope', 'रस्सी'),
+  st0: R.stair + 0.1, st1: TW('stair', 'बनाओगे') + 0.25, open0: R.three - 0.1, open1: R.three + 1.15, t4: endOf('three') - 0.1, evap0: TW('wide', 'चौड़ा'), evap1: endOf('wide') - 0.15,
+  nar0: TW('narrow', 'नीचे') - 0.2, nar1: TW('narrow', 'मंज़िल') + 0.15, st3500: TW('narrow', 'हज़ार'), cut0: TW('narrow', 'सीढ़ियाँ') + 0.2, cut1: TW('narrow', 'सीढ़ियाँ') + 1.1, pal0: TW('narrow', 'सीढ़ियाँ') + 0.75, pal1: TW('narrow', 'सीढ़ियाँ') + 1.9,
+  dove: SHOT_REAL.done + 0.5, dusk0: SHOT_REAL.done - 0.1, dusk1: TW('done', 'आपने') + 0.3, back0: TW('done', 'शुरू') - 0.05, back1: END - 0.1,
 };
 /** the rain brings the village: 0 = bare desert, 1 = everything stands; k staggers the things */
 export const pop = (ct: number, k = 0) => { const u = cl((ct - (T.fill0 + 0.15 + 0.75 * k)) / 0.45); return u <= 0 ? 0 : 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
@@ -45,7 +47,7 @@ const at = (t: number): Well => {
   const dusk = seg(t, T.dusk0, T.dusk1);
   return {w: t < HITS[2] + 0.25 ? SW * (0.5 * hit[0] + 0.28 * hit[1] + 0.22 * hit[2]) : SW, d: t < HITS[2] + 0.25 ? 1.55 * pit : mix(1.55, DEEP, dig), dug: dig, yw, pool: mix(mix(1, 0.5, ev), 1, deep), stone: cl((t - T.wall0) / (T.wall1 - T.wall0)), rub: fall, dust: Math.max(cl((t - T.fall) / 0.25) * (1 - seg(t, T.fall + 0.7, T.fall + 2.4)), open * (1 - seg(t, T.open1, T.open1 + 1.2)) * 1.0),
     st: cl((t - T.st0) / (T.st1 - T.st0)), S: open > 0 ? mix(SW + 0.3, S0, open) : 0, G, zc: t < HITS[0] ? 60 : seg(t, R.cool + 0.45, R.cool + 0.7) * 60, pal: seg(t, T.pal0, T.pal1), dusk,
-    heat: Math.max(0.8 * (1 - seg(t, T.fill0 - 0.4, T.fill0 + 0.3)), seg(t, R.dry - 0.3, R.dry + 0.5) * (1 - seg(t, T.dig0, T.dig0 + 0.8)), seg(t, T.low0 - 0.2, T.low0 + 0.6) * (1 - seg(t, R.stair, R.stair + 0.8))),
+    heat: Math.max(0.8 * (1 - seg(t, T.fill0 - 0.4, T.fill0 + 0.3)), seg(t, R.wide, R.wide + 0.6) * (1 - seg(t, T.nar0, T.nar0 + 1)), seg(t, R.dry - 0.3, R.dry + 0.5) * (1 - seg(t, T.dig0, T.dig0 + 0.8)), seg(t, T.low0 - 0.2, T.low0 + 0.6) * (1 - seg(t, R.stair, R.stair + 0.8))),
     crack: Math.max(dry * (1 - dig), ev * (1 - deep)),
     az: mix(mix(mix(-3.06, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.265, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
 };
@@ -62,14 +64,15 @@ type Key = [number, V3, V3, number?];
 const FIRST: [V3, V3] = [[0.25, 1.2, 1.95], [0.02, 1.3, -0.9]];
 const e = endOf, KEYS: Key[] = [
   [0, FIRST[0], FIRST[1], 48], [TW('hook', 'और') - 0.1, [0.5, 1.2, 2.35], [0.02, 1.12, -0.9], 48], [TW('hook', 'रेगिस्तान') + 0.2, [2.4, 4.3, 11], [0, 0.7, -6], 52], [TW('hook', 'क्या') - 0.3, [2.7, 4.1, 11.4], [0, 0.8, -6], 52], [TW('hook', 'करोगे') + 0.12, [0.3, 1.2, 2.0], [0.02, 1.16, -0.9], 46],
-  [HITS[0], [0.6, 0.42, 3.75], [0.02, 0.86, -0.9], 50], [HITS[2] + 0.1, [0.95, 0.95, 5.2], [0.08, 0.5, -0.9], 48], [T.fill0 + 0.7, [1.5, 1.55, 7.8], [0.0, 0.72, -1.2], 47], [T.ready + 0.3, [1.25, 1.6, 8.7], [0.0, 0.95, -1.2], 46], [R.dry + 0.6, [-0.6, 1.25, 6.8], [0.25, 0.35, -0.8], 44], [T.dry1, [-0.9, 0.85, 5.4], [0.35, -0.15, -0.7], 43],
-  [T.dig0 + 0.35, [-1.4, 0.0, 9.0], [0.2, -1.8, -0.4], 42], [T.dig0 + 0.8, [-1.6, -3.6, 12.6], [0, -5.6, 0], 46], [T.dig1 + 0.1, [-1.2, -6.4, 12.4], [0, -8.6, 0], 46], [T.fall - 0.1, [1.4, -4.2, 13.4], [0, -4.8, 0], 45],
-  [T.fall + 0.7, [1.0, -4.4, 12.4], [0, -5.4, 0], 44], [T.wall0 + 0.6, [-1.0, -5.4, 11.8], [0, -5.6, -0.2], 43], [T.wall1, [-1.7, -0.9, 12.2], [0, -2.8, -0.4], 43],
-  [T.low0 + 0.35, [1.0, 2.7, 7.6], [0.25, 0.55, -1.2], 46], [T.low1 - 0.05, [1.1, -3.2, 8.2], [0.2, -4.4, -0.4], 42], [T.rope + 0.55, [0.7, -6.6, 6.6], [0, -7.6, -0.5], 42], [R.stair + 0.2, [-1.5, -4.6, 15.5], [-3.6, -4.8, -0.4], 46],
-  [T.st1, [-4.6, -2.6, 17.2], [-5.6, -4.3, -0.4], 46], [TW('crowd', 'गाँव') + 0.1, [-9.0, -0.2, 8.6], [-8.6, -2.4, -0.8], 44], [TW('crowd', 'पहले') - 0.2, [-5.2, -4.4, 6.4], [-4.3, -5.6, -0.8], 42], [e('crowd') - 0.25, [-2.4, -6.7, 5.0], [-2.7, -7.0, -0.8], 40],
-  [T.open1 - 0.05, [1.5, 5.5, 30], [0, 0.4, -8], 50], [T.nar0 + 0.5, [-0.8, 8.0, 34], [0, -2.6, -7], 53], [T.nar1 - 0.1, [-3.0, 6.0, 37], [0, -6.6, -6], 58], [R.cool - 0.1, [-1.5, -6.0, 21], [0, -11.0, -8], 50], [R.cool + 0.75, [1.6, -16.8, 6.4], [-0.3, -14.2, -10], 52], [T.cut0 - 0.05, [-2.2, -14.4, 4.2], [-1.5, -11.6, -12], 54],
-  [T.cut0 + 0.4, [-9.0, -6.5, 0.5], [-2, -10, -5], 54], [T.cut0 + 0.9, [-18.5, 4.5, -8.5], [0, -4.5, 4], 56], [T.cut0 + 1.3, [-15.5, 8.2, -19], [0, -3.2, 6], 54], [T.dove - 0.3, [-8.0, 7.4, -24], [0, -0.6, 6], 52], [T.dove + 0.3, [-0.7, 2.5, -21.9], [0.7, 0.95, -12], 46], [T.dove + 0.75, [0.35, 1.1, -20.1], [0.95, 0.95, -17], 42], [e('palace') - 0.2, [0.6, 1.2, -20.3], [0.95, 0.95, -17], 42],
-  [R.done + 1.0, [1.0, 9.5, -33], [0, -0.6, 5], 56], [T.back0 - 0.1, [-2.0, 11.5, -36], [0, -0.4, 5], 58], [T.back0 + (T.back1 - T.back0) * 0.42, [-25, 11, -10], [2, -3.0, 0], 54], [T.back0 + (T.back1 - T.back0) * 0.7, [-14, 6.5, 13], [0, -1.6, -3], 50], [T.back1 - 0.22, [1.3, 1.5, 7.6], [0.0, 0.9, -1.2], 48], [T.back1, FIRST[0], FIRST[1], 48], [END + 0.4, FIRST[0], FIRST[1], 48],
+  [HITS[0], [0.6, 0.42, 3.75], [0.02, 0.86, -0.9], 50], [HITS[2] + 0.1, [0.95, 0.95, 5.2], [0.08, 0.5, -0.9], 48], [T.fill0 + 0.7, [1.5, 1.55, 7.8], [0.0, 0.72, -1.2], 47], [T.ready + 0.3, [1.25, 1.6, 8.7], [0.0, 0.95, -1.2], 46], [T.dry0 + 0.3, [-0.6, 1.25, 6.8], [0.25, 0.35, -0.8], 44], [T.dry1, [-0.9, 0.85, 5.4], [0.35, -0.15, -0.7], 43],
+  [T.dig0 + 0.35, [-1.4, 0.0, 9.0], [0.2, -1.8, -0.4], 42], [T.dig0 + 0.95, [-1.6, -3.6, 12.6], [0, -5.6, 0], 46], [T.dig1 + 0.1, [-1.2, -6.4, 12.4], [0, -9.4, 0], 46], [T.wat1 + 0.1, [0.6, -5.4, 11.8], [0, -5.4, -0.3], 46], [T.fall - 0.25, [1.8, -4.0, 13.4], [0, -4.7, 0], 45],
+  [T.fall + 0.9, [1.0, -4.4, 12.4], [0, -5.4, 0], 44], [T.wall0 + 0.6, [-1.0, -5.8, 11.6], [0, -6.2, -0.2], 43], [T.wall1, [-1.7, -0.9, 12.2], [0, -2.8, -0.4], 43], [R.rope - 0.1, [-0.5, 1.6, 9.4], [0.1, 0.1, -0.9], 45],
+  [T.low0 + 0.15, [1.0, 2.7, 7.6], [0.25, 0.55, -1.2], 46], [T.low1 - 0.05, [1.1, -3.2, 8.2], [0.2, -4.4, -0.4], 42], [T.rope + 0.55, [0.7, -6.6, 6.6], [0, -7.6, -0.5], 42], [R.stair + 0.2, [-1.5, -4.6, 15.5], [-3.6, -4.8, -0.4], 46],
+  [T.st1, [-4.6, -2.6, 17.2], [-5.6, -4.3, -0.4], 46], [R.crowd - 0.15, [-6.2, -3.4, 14.6], [-5.8, -5.0, -0.5], 45], [TW('crowd', 'गाँव') + 0.1, [-9.0, -0.2, 8.6], [-8.6, -2.4, -0.8], 44], [TW('crowd', 'पहले') - 0.2, [-5.2, -4.4, 6.4], [-4.3, -5.6, -0.8], 42], [e('crowd') - 0.25, [-2.4, -6.7, 5.0], [-2.7, -7.0, -0.8], 40],
+  [T.open1 - 0.05, [1.5, 5.5, 30], [0, 0.4, -8], 50], [T.t4, [2.0, 8.4, 33], [0, 0.2, -8], 50], [T.evap0 + 0.5, [4.5, 3.4, 21], [0.4, -5.2, -5], 46], [T.evap1, [3.2, -0.4, 14.5], [0.2, -5.9, -5], 45],
+  [T.nar0 + 0.9, [-1.5, 8.0, 34], [0, -4.6, -6], 54], [T.nar1 - 0.1, [-3.0, 6.0, 37], [0, -6.6, -6], 58], [R.cool, [-1.5, -5.0, 22], [0, -10.5, -8], 52], [R.cool + 0.75, [1.6, -16.8, 6.4], [-0.3, -14.2, -10], 52], [T.cut0 - 0.02, [-2.2, -14.4, 4.2], [-1.5, -11.6, -12], 54],
+  [T.cut0 + 0.4, [-9.0, -6.5, 0.5], [-2, -10, -5], 54], [T.cut0 + 0.85, [-18.5, 4.5, -8.5], [0, -4.5, 4], 56], [T.cut0 + 1.25, [-15.5, 8.2, -19], [0, -3.2, 6], 54],
+  [TW('done', 'आपने') - 0.1, [1.0, 9.5, -33], [0, -0.6, 5], 56], [T.back0 - 0.1, [-2.0, 11.5, -36], [0, -0.4, 5], 58], [T.back0 + (T.back1 - T.back0) * 0.42, [-25, 11, -10], [2, -3.0, 0], 54], [T.back0 + (T.back1 - T.back0) * 0.7, [-14, 6.5, 13], [0, -1.6, -3], 50], [T.back1 - 0.22, [1.3, 1.5, 7.6], [0.0, 0.9, -1.2], 48], [T.back1, FIRST[0], FIRST[1], 48], [END + 0.4, FIRST[0], FIRST[1], 48],
 ];
 /** Hermite spline with limited tangents: always moving, never overshooting a key */
 const flat = KEYS.map((k) => [...k[1], ...k[2], k[3] ?? 42]), TK = KEYS.map((k) => k[0]);
