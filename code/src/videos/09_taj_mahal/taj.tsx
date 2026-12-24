@@ -56,7 +56,7 @@ export const Taj: React.FC<{d: TajD; t: number; cam: THREE.Vector3}> = ({d, t, c
   return <>
     {real && <>
       <mesh geometry={d.plinth} material={M.marble} scale={[1, Math.max(0.01, w.pl), 1]} castShadow receiveShadow />
-      {w.yb > PH0 + 0.1 && <mesh geometry={d.body} material={M.grown} castShadow receiveShadow />}{w.yb > TOP && <mesh geometry={d.fin} material={M.gold} castShadow />}{w.yb > PH0 + 0.1 && w.yb < TOP - 1 && t < T.back0 && <mesh geometry={box} material={M.dark} position={[0, w.yb - 0.4, 0]} scale={[BH * 1.7, 0.1, BH * 1.7]} receiveShadow />}
+      {w.yb > PH0 + 0.1 && <mesh geometry={d.body} material={M.grown} castShadow receiveShadow />}{w.yb > TOP && <mesh geometry={d.fin} material={M.gold} castShadow />}{w.yb > PH0 + 0.1 && w.yb < PH0 + HB - 0.3 && t < T.back0 && <mesh geometry={box} material={M.dark} position={[0, w.yb - 0.4, 0]} scale={[BH * 1.7, 0.1, BH * 1.7]} receiveShadow />}
       {w.mi > 0.01 && MIN.map((p, i) => { const {sx, sz} = lv(i), front = i < 2, a = front ? w.lean : Math.max(w.lean, w.lean < 0 ? w.lean * 0.12 : 0), j = w.quake * 0.045 * Math.sin(t * 31 + i * 2); return <group key={i} position={p} rotation={[sz * a * 0.72 + j, 0, -sx * a * 0.72 + j * 0.7]} scale={[1, w.mi, 1]}><mesh geometry={d.mina} material={M.marble} castShadow receiveShadow /></group>; })}</>}
     {d.bricks.count > 0 && <primitive object={d.bricks} />}{d.small.count > 0 && <primitive object={d.small} />}{d.poles.count > 0 && <primitive object={d.poles} />}
     {/* ramps for the bricks: three switchbacks up the front, on buttresses */}
