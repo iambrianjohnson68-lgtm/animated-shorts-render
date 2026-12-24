@@ -46,22 +46,28 @@ const KIND: Record<string, string> = {
   straw: `float g=vn(P*vec3(22.,5.,22.)),b=fbm(P*2.);alb=mix(vec3(.42,.28,.12),vec3(.66,.48,.23),g)*(.65+.6*b);h=g*.03;ro=.98;`,
   leaf: `float b=fbm(P*2.4);alb=diffuseColor.rgb*(.55+.8*b);h=0.;ro=.7;sss=.4;`,
   cloth: `float w=vn(P*vec3(70.,70.,70.)),b=fbm(P*3.);alb=diffuseColor.rgb*(.82+.2*w+.14*b);h=w*.006;ro=.95;sss=.9;`,
+  ...Object.fromEntries(([['fur_goat', '.93,.88,.79', '.50,.29,.15', 4.4, .50], ['fur_goatB', '.12,.10,.09', '.80,.74,.66', 4.0, .63], ['fur_goatT', '.72,.48,.27', '.95,.90,.82', 4.6, .56], ['fur_cow', '.90,.86,.80', '.58,.50,.45', 1.7, .56], ['fur_camel', '.74,.52,.30', '.56,.36,.19', 1.4, .50], ['fur_dog', '.78,.54,.30', '.94,.89,.80', 6.0, .60]] as [string, string, string, number, number][]).map(([k, c1, c2, f, th]) => [k,
+    // hair: fine strokes that follow the body, patches with ragged edges, paler belly, darker spine
+    `float fz=${(k === 'fur_cow' || k === 'fur_camel' ? 0.5 : 1).toFixed(1)};float st1=vn(vO*vec3(46.,150.,46.)*fz),st2=vn(vO*vec3(90.,34.,90.)*fz+7.);float pt=smoothstep(${th.toFixed(2)}-.035,${th.toFixed(2)}+.035,fbm(vO*${f.toFixed(1)}+3.7)+(st1-.5)*.09);alb=mix(vec3(${c1}),vec3(${c2}),pt);alb*=.62+.34*st1+.22*st2;alb*=mix(1.,.80,smoothstep(.2,1.,N.y));alb=mix(alb,alb*1.16+.03,smoothstep(-.2,-.9,N.y));h=(st1*.6+st2*.4)*.012;ro=.92;sss=.12;`])),
+  ...Object.fromEntries(([['feather_w', '.95,.90,.80', '.78,.66,.50'], ['feather_r', '.55,.22,.08', '.22,.08,.04'], ['feather_b', '.80,.60,.34', '.42,.25,.12'], ['feather_k', '.07,.09,.09', '.03,.16,.14']] as [string, string, string][]).map(([k, c1, c2]) => [k,
+    // feathers: overlapping scallops with a pale shaft and a dark rim
+    `vec2 fq=vec2(vO.x*30.+vO.y*9.,atan(vO.z,vO.y+.02)*4.6);fq.y+=mod(floor(fq.x),2.)*.5;vec2 fu=fract(fq)-vec2(.0,.5);float fr=length(vec2(fu.x*.95,fu.y*1.25));float rim=smoothstep(.62,.80,fr),sh=smoothstep(.05,.0,abs(fu.y))*(1.-fu.x);float bar=vn(vec3(vO.x*260.,vO.y*60.,vO.z*60.));alb=mix(vec3(${c1}),vec3(${c2}),rim*.75+.18*bar);alb+=sh*.10;alb*=.74+.34*bar;h=(1.-rim)*.006+bar*.002;ro=.62;sss=.18;`])),
   metal: `float b=fbm(P*9.);alb=diffuseColor.rgb*(.7+.5*b);h=b*.008;ro=.32+.2*b;`,
 };
 /** a world material; clip = belongs to the sliced ground */
 export const mk = (kind: keyof typeof KIND | string, o: THREE.MeshStandardMaterialParameters & {clip?: boolean; bump?: number; dry?: boolean} = {}) => { const {clip, bump = 1, dry, ...p} = o, ph = PHOTO[kind], m = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.9, metalness: kind === 'metal' ? 0.85 : 0, ...p});
   if (clip) { m.clippingPlanes = [CUT]; m.clipShadows = true; }
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, {uTime: U.time, uWy: U.wy, uCrack: U.crack, uSun: U.sun, uSunC: U.sunC, uRim: U.rim, uHole: U.hole, uPool: U.pool, uDusk: U.dusk, uCloud: U.cloud, ...(ph ? {tPh: PH[ph[0]]} : {})});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vWN;').replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vWN;varying vec3 vO;').replace('#include <project_vertex>', `#include <project_vertex>
       vec4 wq=vec4(transformed,1.);vec3 nq=objectNormal;
       #ifdef USE_INSTANCING
       wq=instanceMatrix*wq;nq=mat3(instanceMatrix)*nq;
       #endif
-      vW=(modelMatrix*wq).xyz;vWN=normalize(mat3(modelMatrix)*nq);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;varying vec3 vWN;uniform float uTime,uWy,uCrack,uHole,uPool,uDusk;uniform vec3 uSun,uSunC,uRim;uniform float uCloud;${NOISE}${ph ? `uniform sampler2D tPh;vec3 triP(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;vec3 m=textureLod(tPh,vec2(.5),12.).rgb;return (texture2D(tPh,p.zy).rgb*w.x+texture2D(tPh,p.xz).rgb*w.y+texture2D(tPh,p.xy).rgb*w.z)/max(m,vec3(.02));}` : ''}\nfloat gH,gRo,gSss,gWet;vec3 gN;
-      vec3 bumpN(vec3 n,float h,float k){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);det*=float(gl_FrontFacing)*2.-1.;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-k*g);}`)
+      vO=transformed;vW=(modelMatrix*wq).xyz;vWN=normalize(mat3(modelMatrix)*nq);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;varying vec3 vWN;varying vec3 vO;uniform float uTime,uWy,uCrack,uHole,uPool,uDusk;uniform vec3 uSun,uSunC,uRim;uniform float uCloud;${NOISE}${ph ? `uniform sampler2D tPh;vec3 triP(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;vec3 m=textureLod(tPh,vec2(.5),12.).rgb;return (texture2D(tPh,p.zy).rgb*w.x+texture2D(tPh,p.xz).rgb*w.y+texture2D(tPh,p.xy).rgb*w.z)/max(m,vec3(.02));}` : ''}\nfloat gH,gRo,gSss,gWet;vec3 gN;
+      vec3 bumpN(vec3 n,float h,float k){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);det*=float(gl_FrontFacing)*2.-1.;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);vec3 q=abs(det)*n-k*g;float l=dot(q,q);return l>1e-24?q/sqrt(l):n;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      {vec3 P=vW,N=normalize(vWN),alb=diffuseColor.rgb;float h=0.,ro=.9,sss=0.,px=length(fwidth(P));float inH=step(max(abs(P.x),abs(P.z)),uHole+.04);float under=smoothstep(.02,-.02,P.y-uWy)*inH,near=smoothstep(.55,.0,P.y-uWy)*(1.-under);near*=inH;float wetK=max(under,near*.85);
+      {vec3 P=vW,N=vWN/max(length(vWN),1e-5),alb=diffuseColor.rgb;float h=0.,ro=.9,sss=0.,px=length(fwidth(P));float inH=step(max(abs(P.x),abs(P.z)),uHole+.04);float under=smoothstep(.02,-.02,P.y-uWy)*inH,near=smoothstep(.55,.0,P.y-uWy)*(1.-under);near*=inH;float wetK=max(under,near*.85);
        ${dry ? 'under=0.;near=0.;wetK=0.;' : ''}
        ${KIND[kind]}
        ${ph ? `{vec3 q=triP(P*${ph[1].toFixed(2)},N);alb*=mix(vec3(1.),q,${ph[2].toFixed(2)});h+=(dot(q,vec3(.33))-1.)*.045*smoothstep(.0045,.0012,px);}` : ''}

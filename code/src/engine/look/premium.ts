@@ -166,6 +166,8 @@ uniform float focus; uniform float dbg;
 varying vec2 vUv;
 void main() {
   vec4 c = texture2D(inputBuffer, vUv);
+  for (int i = 0; i < 4; i++) { if (all(greaterThanEqual(c.rgb, vec3(-1.0))) && all(lessThan(c.rgb, vec3(500.0)))) break; c = texture2D(inputBuffer, vUv + (i == 0 ? vec2(3.0, 0.0) : i == 1 ? vec2(-3.0, 0.0) : i == 2 ? vec2(0.0, 3.0) : vec2(0.0, -3.0)) / vec2(textureSize(inputBuffer, 0))); }
+  if (!(all(greaterThanEqual(c.rgb, vec3(-1.0))) && all(lessThan(c.rgb, vec3(500.0))))) c = vec4(0.35, 0.3, 0.25, 1.0);
   if (dbg > 0.5) { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).r), 1.0); return; }
   float d = textureLod(tDepth, vUv, 0.0).x;
   vec3 col = c.rgb;

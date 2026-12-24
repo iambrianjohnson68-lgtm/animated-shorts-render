@@ -23,7 +23,10 @@ export const STEPS = Array.from({length: NT}, (_, i) => mods(i) * 3 * NS * 2).re
 export const SW = 1.6, DEEP = 10, STN = 0.3, TABLE = -5.6, LOW = -9.15, ST = {n: 42, rise: 0.212, run: 0.27, z0: -1.5};
 
 // ---- moments ----
+/** the three blows that open the pit */
+export const HITS = [0.27, 0.62, 0.95];
 export const T = {
+  fill0: 1.28, fill1: 2.35, ready: TW('hook', 'तैयार') + 0.02, out: 1.2,
   dry0: R.dry - 0.15, dry1: TW('dry', 'सूख') + 0.25, dig0: TW('deep', 'गहरा') - 0.25, dig1: TW('deep', 'नीचे'), wat0: TW('deep', 'पानी') - 0.15, wat1: endOf('deep') - 0.1,
   fall: TW('fall', 'ढह') - 0.12, clear: R.wall, wall0: TW('wall', 'चारों') - 0.3, wall1: endOf('wall') - 0.25, low0: R.rope + 0.5, low1: TW('rope', 'नीचे') + 0.35, rope: TW('rope', 'रस्सी'),
   st0: R.stair + 0.1, st1: endOf('stair') - 0.35, open0: R.three - 0.1, open1: R.three + 1.25, t4: endOf('three') - 0.25, evap0: TW('wide', 'पानी') - 0.3, evap1: endOf('wide') - 0.2,
@@ -33,16 +36,16 @@ export const T = {
 export type Well = {w: number; d: number; dug: number; yw: number; pool: number; stone: number; rub: number; dust: number; st: number; S: number; G: number; zc: number; pal: number; dusk: number; heat: number; az: number; el: number; crack: number};
 const at = (t: number): Well => {
   const open = seg(t, T.open0, T.open1), dig = seg(t, T.dig0, T.dig1), dry = seg(t, T.dry0, T.dry1), fall = cl((t - T.fall) / 1.1) * (1 - seg(t, T.clear, T.clear + 0.6));
-  let yw = mix(-0.42, -1.62, dry); if (t > T.dig0) yw = mix(-DEEP - 0.4, TABLE, seg(t, T.wat0, T.wat1)); if (t > T.low0) yw = mix(TABLE, LOW, seg(t, T.low0, T.low1));
+  const hit = HITS.map((h) => 1 - (1 - cl((t - h) / 0.1)) ** 2), pit = 0.36 * hit[0] + 0.3 * hit[1] + 0.34 * hit[2]; let yw = mix(mix(-1.66, -0.42, seg(t, T.fill0, T.fill1)) + 0.05 * Math.sin((t - T.fill0) * 11) * seg(t, T.fill0, T.fill0 + 0.3) * Math.exp(-Math.max(0, t - T.fill1) * 1.8), -1.62, dry); if (t > T.dig0) yw = mix(-DEEP - 0.4, TABLE, seg(t, T.wat0, T.wat1)); if (t > T.low0) yw = mix(TABLE, LOW, seg(t, T.low0, T.low1));
   const G = t < T.nar0 ? 4 * seg(t, T.open0 + 0.6, T.t4) : 4 + 9 * cl((t - T.nar0) / (T.nar1 - T.nar0)) ** 0.9;
   const ev = seg(t, T.evap0, T.evap1), deep = seg(t, T.nar0, T.nar0 + 0.8);
   if (t > T.open0 + 0.55) yw = -H * G + mix(mix(0.6, 0.1, ev), 0.5, deep);
   const dusk = seg(t, T.dusk0, T.dusk1);
-  return {w: SW, d: mix(1.55, DEEP, dig), dug: dig, yw, pool: mix(mix(1, 0.5, ev), 1, deep), stone: cl((t - T.wall0) / (T.wall1 - T.wall0)), rub: fall, dust: Math.max(cl((t - T.fall) / 0.25) * (1 - seg(t, T.fall + 0.7, T.fall + 2.4)), open * (1 - seg(t, T.open1, T.open1 + 1.2)) * 1.0),
+  return {w: t < 1.2 ? SW * (0.5 * hit[0] + 0.28 * hit[1] + 0.22 * hit[2]) : SW, d: t < 1.2 ? 1.55 * pit : mix(1.55, DEEP, dig), dug: dig, yw, pool: mix(mix(1, 0.5, ev), 1, deep), stone: cl((t - T.wall0) / (T.wall1 - T.wall0)), rub: fall, dust: Math.max(cl((t - T.fall) / 0.25) * (1 - seg(t, T.fall + 0.7, T.fall + 2.4)), open * (1 - seg(t, T.open1, T.open1 + 1.2)) * 1.0),
     st: cl((t - T.st0) / (T.st1 - T.st0)), S: open > 0 ? mix(SW + 0.3, S0, open) : 0, G, zc: seg(t, R.cool + 1.2, R.cool + 1.5) * 60, pal: seg(t, T.pal0, T.pal1), dusk,
     heat: Math.max(seg(t, R.dry - 0.3, R.dry + 0.5) * (1 - seg(t, T.dig0, T.dig0 + 0.8)), seg(t, T.low0 - 0.2, T.low0 + 0.6) * (1 - seg(t, R.stair, R.stair + 0.8)), seg(t, R.wide, R.wide + 0.6) * (1 - seg(t, T.nar0, T.nar0 + 1))),
     crack: Math.max(dry * (1 - dig), ev * (1 - deep)),
-    az: mix(mix(mix(-3.02, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.2, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
+    az: mix(mix(mix(-3.06, -1.05, seg(t, R.dry - 0.8, T.dig1)), -0.72, seg(t, T.wall0, R.cool)), 0.16, seg(t, R.cool + 0.4, T.dusk1)), el: mix(mix(mix(0.2, 1.0, seg(t, R.dry - 0.8, T.dig0 + 0.6)), 0.66, seg(t, T.wall0, R.cool)), 0.115, seg(t, R.cool + 0.8, T.dusk1))};
 };
 /** the ending runs the whole build backwards into the first frame, so the video loops */
 export const clockOf = (t: number) => { if (t <= T.back0) return t; const u = sm((t - T.back0) / (T.back1 - T.back0)); return T.back0 * (1 - u) ** 0.8; };
@@ -54,7 +57,7 @@ export const sunDir = (t: number): V3 => { const w = W(t), c = Math.cos(w.el); r
 // ---- camera: one spline through these keys (time, position, target, fov) ----
 type Key = [number, V3, V3, number?];
 const e = endOf, KEYS: Key[] = [
-  [0, [1.9, 1.75, 8.9], [-0.1, 1.0, -1.2], 46], [TW('hook', 'तैयार'), [0.7, 1.35, 7.8], [0.1, 0.85, -1.2], 46], [R.dry + 0.2, [-0.6, 1.25, 6.6], [0.25, 0.35, -0.8], 44], [T.dry1, [-0.9, 0.85, 5.4], [0.35, -0.15, -0.7], 43],
+  [0, [0.62, 0.34, 3.5], [0.02, 1.42, -0.9], 50], [HITS[0], [0.6, 0.42, 3.75], [0.02, 0.86, -0.9], 50], [HITS[2] + 0.1, [0.95, 0.95, 5.2], [0.08, 0.5, -0.9], 48], [T.fill0 + 0.75, [1.5, 1.55, 7.8], [0.0, 0.72, -1.2], 47], [T.ready + 0.35, [1.25, 1.6, 8.7], [0.0, 0.95, -1.2], 46], [TW('hook', 'पहली'), [0.5, 1.35, 7.7], [0.1, 0.85, -1.2], 46], [R.dry + 0.2, [-0.6, 1.25, 6.6], [0.25, 0.35, -0.8], 44], [T.dry1, [-0.9, 0.85, 5.4], [0.35, -0.15, -0.7], 43],
   [T.dig0 + 0.4, [-1.4, 0.2, 9.0], [0.2, -1.6, -0.4], 42], [T.dig0 + 1.5, [-1.6, -3.4, 13.0], [0, -5.6, 0], 46], [T.dig1 + 0.1, [-1.2, -6.4, 12.2], [0, -10.2, 0], 46], [T.wat1, [0.5, -5.6, 11.5], [0, -5.6, -0.3], 46],
   [T.fall - 0.3, [1.9, -3.6, 13.6], [0, -4.6, 0], 44], [T.fall + 1.3, [1.2, -4.0, 12.4], [0, -5.2, 0], 44], [T.wall0 + 0.7, [-1.0, -6.0, 11.4], [0, -6.4, -0.2], 43], [T.wall1, [-1.7, -0.9, 12.2], [0, -3.0, -0.4], 43],
   [T.low0 + 0.4, [1.0, 2.7, 7.6], [0.25, 0.55, -1.2], 46], [T.low1 - 0.1, [1.1, -3.2, 8.2], [0.2, -4.4, -0.4], 42], [T.rope + 0.7, [0.7, -6.6, 6.6], [0, -7.6, -0.5], 42], [R.stair + 0.2, [-1.5, -4.6, 15.5], [-3.6, -4.8, -0.4], 46],
@@ -62,7 +65,7 @@ const e = endOf, KEYS: Key[] = [
   [T.open1 - 0.1, [1.5, 5.5, 30], [0, 0.4, -8], 50], [T.t4, [2.0, 8.4, 33], [0, 0.2, -8], 50], [T.evap0 + 0.6, [4.5, 3.4, 21], [0.4, -5.2, -5], 46], [T.evap1, [3.2, -0.4, 14.5], [0.2, -5.9, -5], 45],
   [T.nar0 + 1.3, [-1.5, 8.0, 34], [0, -4.6, -6], 54], [T.nar1 - 0.2, [-3.0, 6.0, 37], [0, -6.6, -6], 58], [e('narrow') - 0.2, [-1.5, -7.0, 21], [0, -11.5, -8], 50], [R.cool + 1.6, [1.6, -16.8, 6.4], [-0.3, -14.2, -10], 52], [TW('cool', 'ठंडी') - 0.05, [-2.2, -14.4, 4.2], [-1.5, -11.6, -12], 54],
   [T.cut0 + 0.35, [-9.0, -6.5, 0.5], [-2, -10, -5], 54], [R.palace - 0.15, [-18.5, 4.5, -8.5], [0, -4.5, 4], 56], [R.palace + 0.45, [-15.5, 8.2, -19], [0, -3.2, 6], 54], [TW('palace', 'महल') + 0.2, [-8.0, 7.4, -24], [0, -0.6, 6], 52], [T.dove + 0.1, [-0.7, 2.5, -21.9], [0.7, 0.95, -12], 46], [T.dove + 0.7, [0.35, 1.1, -20.1], [0.95, 0.95, -17], 42], [e('palace') - 0.3, [0.6, 1.2, -20.3], [0.95, 0.95, -17], 42],
-  [R.done + 1.3, [1.0, 9.5, -33], [0, -0.6, 5], 56], [T.back0 - 0.1, [-2.0, 11.5, -36], [0, -0.4, 5], 58], [T.back0 + (T.back1 - T.back0) * 0.42, [-25, 11, -10], [2, -3.0, 0], 54], [T.back0 + (T.back1 - T.back0) * 0.7, [-14, 6.5, 13], [0, -1.6, -3], 50], [T.back1, [1.9, 1.75, 8.9], [-0.1, 1.0, -1.2], 46], [END + 0.4, [1.9, 1.75, 8.9], [-0.1, 1.0, -1.2], 46],
+  [R.done + 1.3, [1.0, 9.5, -33], [0, -0.6, 5], 56], [T.back0 - 0.1, [-2.0, 11.5, -36], [0, -0.4, 5], 58], [T.back0 + (T.back1 - T.back0) * 0.42, [-25, 11, -10], [2, -3.0, 0], 54], [T.back0 + (T.back1 - T.back0) * 0.7, [-14, 6.5, 13], [0, -1.6, -3], 50], [T.back1 - 0.22, [1.3, 1.5, 7.6], [0.0, 0.8, -1.2], 47], [T.back1, [0.62, 0.34, 3.5], [0.02, 1.42, -0.9], 50], [END + 0.4, [0.62, 0.34, 3.5], [0.02, 1.42, -0.9], 50],
 ];
 /** Hermite spline with limited tangents: always moving, never overshooting a key */
 const flat = KEYS.map((k) => [...k[1], ...k[2], k[3] ?? 42]), TK = KEYS.map((k) => k[0]);
