@@ -26,11 +26,11 @@ export const T = {
   br0: TW('bricks', 'आप') + 0.05, br1: TW('bricks', 'खड़ा') + 0.25, up1: TW('bricks', 'दोगे') + 0.2, min0: R.minar - 0.35, min1: R.minar + 0.15, quake0: TW('minar', 'आया') - 0.35, quake1: TW('minar', 'आपकी') + 0.2, lean0: TW('minar', 'मीनारें') + 0.2, lean1: TW('minar', 'पर') + 0.02, fix0: TW('fix', 'उन्हें'), fix1: TW('fix', 'बाहर') + 0.25,
   crowd: R.clear - 0.5, take0: TW('clear', 'जो') - 0.1, take1: R.night + 0.55, nig0: TW('clear', 'उसकी') - 0.35, nig1: R.night + 0.15, dawn0: TW('night', 'सब'), dawn1: R.done + 0.25, tick: R.ticket, back0: TW('ticket', 'टिकट') + 0.1, back1: END - 0.1,
 };
-export type World = {ghost: number; tr: number; sunk: number; drop: number; dig: number; fill: number; pl: number; yb: number; br: number; gone: number; mi: number; lean: number; quake: number; night: number; el: number; az: number; garden: number; heat: number};
+export type World = {ask: number; tr: number; sunk: number; drop: number; dig: number; fill: number; pl: number; yb: number; br: number; gone: number; mi: number; lean: number; quake: number; night: number; el: number; az: number; garden: number; heat: number};
 export const W = (t: number): World => {
   const lp = seg(t, T.back0, T.back1), night = seg(t, T.nig0, T.nig1) * (1 - seg(t, T.dawn0, T.dawn1)), done = t > T.take1;
   const lean = mix(mix(0, -0.8, cl((t - T.lean0) / (T.lean1 - T.lean0)) ** 2.2), 0.085, seg(t, T.fix0, T.fix1));
-  return {ghost: Math.max(1 - seg(t, T.ghost1, T.ghost2), lp), tr: back((t - T.tryUp) / (T.tryTop - T.tryUp)) * (t < T.dig0 + 0.6 ? 1 : 0), sunk: seg(t, T.sink, T.sink1) * 0.62 + 0.38 * seg(t, T.sink1, T.dig0 + 0.5),
+  return {ask: Math.max(1 - seg(t, R.river - 0.4, R.river - 0.1), seg(lp, 0.45, 0.8)), tr: back((t - T.tryUp) / (T.tryTop - T.tryUp)) * (t < T.dig0 + 0.6 ? 1 : 0), sunk: seg(t, T.sink, T.sink1) * 0.62 + 0.38 * seg(t, T.sink1, T.dig0 + 0.5),
     drop: t < T.drop || t > R.marble ? 0 : cl((t - T.drop) / 0.55) ** 2, dig: seg(t, T.dig0, T.dig1), fill: cl((t - T.fill0) / (T.fill1 - T.fill0)), pl: t < T.plinth ? 0 : (1 - seg(lp, 0.75, 1)) * back((t - T.plinth) / (T.plinth1 - T.plinth)),
     yb: t < T.body0 ? 0 : (1 - lp) * mix(mix(PH0, 9.2, seg(t, T.body0, T.body1)), TOP + 1, seg(t, T.br0 + 0.3, T.up1)), br: cl((t - T.br0) / (T.br1 - T.br0)) * NL, gone: cl((t - T.take0) / (T.take1 - T.take0)), mi: back((t - T.min0) / (T.min1 - T.min0)) * (t > T.min0 ? 1 - lp : 0), lean,
     quake: seg(t, T.quake0, T.quake0 + 0.15) * (1 - seg(t, T.quake1, T.quake1 + 0.5)) + 0.8 * seg(t, T.lean1 - 0.02, T.lean1 + 0.03) * (1 - seg(t, T.lean1 + 0.05, T.lean1 + 0.5)), night,
@@ -41,9 +41,9 @@ export const place = (t: number): 'site' | 'road' | 'hill' => (t > R.marble + 0.
 export const ROAD: P3 = [58, 0, 34], HILL: P3 = [262, 0, 20];
 // ---- camera ----
 type Key = [number, V3, V3, number];
-const F0: [V3, V3, number] = [[0.15, 1.5, 55.6], [-0.05, 9.0, 0], 60];
+const F0: [V3, V3, number] = [[0.0, 4.9, 57.4], [-0.35, 0.55, 48.6], 56];
 const KEYS: Key[] = [
-  [0, ...F0], [TW('hook', 'सुंदर'), [0.2, 1.45, 56.2], [-0.05, 10.2, 0], 60], [T.ghost1, [0.1, 1.45, 56.0], [-0.1, 6.0, 20], 56], [T.ghost2 + 0.1, [-0.3, 1.3, 54.7], [-0.4, 1.14, 51], 46], [R.river - 0.55, [-0.32, 1.3, 54.8], [-0.4, 1.14, 51], 46], [R.river - 0.12, [-2.6, 5.2, 44], [-0.6, 2.4, 14], 50],
+  [0, ...F0], [TW('hook', 'सुंदर'), [1.6, 7.4, 58.6], [-0.3, 0.2, 46.8], 56], [T.ghost1 - 0.1, [0.8, 5.6, 58.2], [-0.35, 0.5, 48.2], 54], [T.ghost2 + 0.1, [-0.3, 1.3, 54.7], [-0.4, 1.14, 51], 46], [R.river - 0.55, [-0.32, 1.3, 54.8], [-0.4, 1.14, 51], 46], [R.river - 0.12, [-2.6, 5.2, 44], [-0.6, 2.4, 14], 50],
   [TW('river', 'किनारे'), [-5.5, 6.4, 36], [1.2, 2.2, 6], 50], [R.sink, [-4.5, 3.2, 33], [1.6, 2.6, 10], 47], [T.sink1, [-1.2, 2.2, 30.5], [2.0, 1.4, 12], 44],
   [T.dig0 + 0.3, [0.5, 1.2, 45], [0, -3.0, ZC], 48], [T.dig1, [-2.5, -2.6, 45], [-0.5, -5.0, ZC], 48], [T.fill1, [2.5, -3.2, 43], [0.4, -4.6, ZC], 48], [R.marble - 0.1, [3.5, 4.2, 47], [0, 1.0, 6], 48],
   [R.marble + 0.06, [51.6, 2.3, 39.2], [66, 3.0, 31.6], 46], [TW('marble', 'सैकड़ों') + 0.02, [51.8, 2.4, 39.1], [66, 3.5, 31.6], 46], [TW('marble', 'दूर'), [205, 12, 47], [HILL[0], 14, 10], 52], [T.truck0 - 0.25, [212, 14, 50], [HILL[0], 15, 8], 52], [T.truck0 - 0.1, [60.6, 2.2, 45.2], [58.0, 1.75, 33], 48], [R.elephant - 0.3, [60.0, 2.0, 43.4], [58.1, 1.6, 33], 47],
