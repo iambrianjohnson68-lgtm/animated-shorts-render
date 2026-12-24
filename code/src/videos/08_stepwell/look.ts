@@ -15,7 +15,10 @@ export const SUN = (f: number): V3 => { const d = sunDir(f / 30); return [d[0] *
 export const CHAR_TINT = (f: number) => { const w = W(f / 30); return '#' + new THREE.Color('#fffaf0').lerp(new THREE.Color('#c99a86'), w.dusk).getHexString(); };
 export const FOG = (f: number) => { const w = W(f / 30); return {color: '#' + new THREE.Color('#9fa9b4').lerp(new THREE.Color('#c08a62'), 1 - seg(w.el, 0.26, 0.7)).lerp(new THREE.Color('#c9a06c'), w.heat).lerp(new THREE.Color('#7a3440'), w.dusk).getHexString(), near: mix(34, 22, w.heat), far: mix(330, 190, Math.max(w.heat, w.dusk * 0.5))}; };
 export const MOOD = (_f: number) => 0;
-export const DOF = 0.12, NOISE = 0.01, VIG = 0.7, SH = 0.94, AO = 0.95, AOR = 0.7;
+export const DOF = 0.12, NOISE = 0.01, VIG = 0.7, SH = 0.94, AOR = 0.7;
+/** corner shadows: softer while the camera is close to a wall or stone (first blow, stairs, garland), or they turn into soot around people */
+const SOFT = [[3, 8, 32, 42], [828, 842, 962, 972], [1520, 1530, 1582, 1594]];
+export const AO = (f: number) => 0.95 - 0.67 * Math.max(...SOFT.map(([a, b, c, d]) => seg(f, a, b) * (1 - seg(f, c, d))));
 const G = {ky: [0.0, 0.075, 0.245, 0.55, 0.85, 0.965, 1], sat: [1.02, 1.06, 0.96], tintS: [0.012, 0.004], tintM: [0.0, 0.003], tintH: [-0.006, 0.008]};
 export const GRADE = {day: G, golden: G, workshop: G};
 export const COLOUR = {day: {vib: [0.08, 0.05, 0.1, 0.4], hue: [0.2, -0.05, 0.05, -0.1], hue2: [0.0, 0.3]}};
