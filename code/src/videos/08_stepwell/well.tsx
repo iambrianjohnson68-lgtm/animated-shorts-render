@@ -29,7 +29,7 @@ const profile = (w: Well): [number, number][] => { const P: [number, number][] =
   for (let i = 14; i >= 0; i--) { const y = -w.d * i / 14; P.push([a, y]); }
   return P; };
 // ---------- water ----------
-const waterShader = () => ({name: 'W8Water', uniforms: {color: {value: null}, tDiffuse: {value: null}, textureMatrix: {value: null}, uTime: U.time, uSun: U.sun, uSunC: U.sunC, uDusk: U.dusk, uZc: {value: 0}, uHeat: {value: 0}, uAmp: {value: 1}},
+export const waterShader = () => ({name: 'W8Water', uniforms: {color: {value: null}, tDiffuse: {value: null}, textureMatrix: {value: null}, uTime: U.time, uSun: U.sun, uSunC: U.sunC, uDusk: U.dusk, uZc: {value: 0}, uHeat: {value: 0}, uAmp: {value: 1}},
   vertexShader: `uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 vW;void main(){vUv=textureMatrix*vec4(position,1.);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `uniform sampler2D tDiffuse;uniform vec3 color,uSun,uSunC;uniform float uTime,uDusk,uZc,uHeat,uAmp;varying vec4 vUv;varying vec3 vW;${NOISE}
   float hw(vec2 p){return vn(vec3(p*1.9+uTime*.22,uTime*.35))*.6+vn(vec3(p*5.1-uTime*.31,uTime*.6))*.28+vn(vec3(p*13.,uTime*1.1))*.12;}

@@ -9,7 +9,7 @@ import {mk, U, NOISE, glowTex, softTex} from './mats';
 import {makePigeon, PigeonBody} from './animals';
 const O = new THREE.Object3D(), C = new THREE.Color(), quad = new THREE.PlaneGeometry(1, 1), box = new THREE.BoxGeometry(1, 1, 1);
 // ---------- sky ----------
-const skyMat = () => new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {uTime: U.time, uSun: U.sky, uDusk: U.dusk, uHeat: {value: 0}, uDawn: {value: 0}}, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position.z=gl_Position.w;}',
+export const skyMat = () => new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {uTime: U.time, uSun: U.sky, uDusk: U.dusk, uHeat: {value: 0}, uDawn: {value: 0}}, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position.z=gl_Position.w;}',
   fragmentShader: `uniform float uTime,uDusk,uHeat,uDawn;uniform vec3 uSun;varying vec3 vD;${NOISE}
   float den(vec2 q){float n=fbm(vec3(q*.62+uTime*.018,uTime*.012)),m=fbm(vec3(q*2.2+5.,1.7+uTime*.01));return smoothstep(.45,.62,n*.78+m*.26);}
   void main(){vec3 d=normalize(vD);float y=max(d.y,0.),s=max(0.,dot(d,uSun)),side=.5+.5*dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4));
