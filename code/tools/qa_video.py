@@ -30,7 +30,7 @@ pr = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', vid, '-vf', f'scale={W}:{H
 while True:
     b = pr.stdout.read(W * H * 3)
     if len(b) < W * H * 3: break
-    x = np.frombuffer(b, np.uint8).reshape(H, W, 3).astype(np.int16); g = (x[..., 0] * 77 + x[..., 1] * 150 + x[..., 2] * 29) >> 8; mx, mn = x.max(2), x.min(2)
+    x = np.frombuffer(b, np.uint8).reshape(H, W, 3).astype(np.int32); g = (x[..., 0] * 77 + x[..., 1] * 150 + x[..., 2] * 29) >> 8; mx, mn = x.max(2), x.min(2)
     lime = (abs(x[..., 0] - 214) < 34) & (x[..., 1] > 212) & (x[..., 2] < 120)
     B = g[:, :264].reshape(60, 8, 33, 8).transpose(0, 2, 1, 3).reshape(60, 33, 64).std(2)      # 8x8 blocks: how much is drawn in each
     lap = abs(4 * g[1:-1, 1:-1] - g[:-2, 1:-1] - g[2:, 1:-1] - g[1:-1, :-2] - g[1:-1, 2:]).mean(); band = lime[int(.655 * H):int(.745 * H)]
