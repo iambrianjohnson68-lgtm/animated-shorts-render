@@ -1,7 +1,7 @@
 // 11 penicillin - very small worlds: germs walking into the wound and down the blood stream; the dish where mould kills germs.
 import React, {useMemo} from 'react';
 import * as THREE from 'three';
-import {B, Ba, Bb, Cy, ball, done, inst, O, put, type Kit} from './props';
+import {B, Ba, Bb, Cy, ball, done, fluff, inst, O, put, type Kit} from './props';
 import {W, T, R, OX, cl, mix, rnd, seg, type P3} from './world';
 const PATH = new THREE.CatmullRomCurve3(([[0, 0.3, 0], [0, -1.6, 0], [0, -4, -0.2], [0, -6.4, -1.3], [0, -8.2, -4.4], [0, -9, -9], [0, -9, -20], [0, -9, -44], [0, -9, -90]] as P3[]).map((q) => new THREE.Vector3(...q)));
 const LEN = PATH.getLength(), radius = (s: number) => mix(1.0, 3.1, cl((s - 2.5) / 8)) * (s < 2.5 ? mix(1.12, 0.92, cl(s / 1.2)) : 1);
@@ -10,7 +10,7 @@ const sleeve = () => { const N = 240, K = 56, pos: number[] = [], idx: number[] 
 const skinRing = () => { const g = new THREE.RingGeometry(1.02, 16, 120, 46); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x); p.setY(i, 0.12 + 0.34 * Math.exp(-(((r - 1.75) / 0.55) ** 2)) + 0.05 * Math.sin(a * 5) * Math.exp(-(r - 1) * 1.4) + 0.05 * Math.sin(x * 1.7 + z * 1.1) * cl((r - 2) / 3) + 0.04 * Math.sin(x * 4.1 - z * 3.3) * cl((r - 1.6) / 2)); } g.computeVertexNormals(); return g; };
 const capsule = () => { const g = new THREE.CapsuleGeometry(0.5, 1.05, 10, 22); g.rotateZ(Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = 1 + 0.07 * Math.sin(x * 9) + 0.04 * Math.sin(p.getY(i) * 13 + p.getZ(i) * 11); p.setY(i, p.getY(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g; };
 const cell = () => { const q: THREE.Vector2[] = []; for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI, x = Math.sin(a), y = Math.cos(a) * (0.17 + 0.15 * x * x) * (x < 0.05 ? 0.7 : 1); q.push(new THREE.Vector2(x, y)); } return new THREE.LatheGeometry(q, 30); };
-export const makeMacro = (d: Kit) => { const M = d.M, c = capsule(), hair = new THREE.ConeGeometry(0.035, 0.75, 5); hair.translate(0, 0.37, 0); return {sleeve: sleeve(), ring: skinRing(), germ: inst(c, M.germ, 520), germP: inst(c, M.germP, 200), germD: inst(c, M.germD, 620), eye: inst(ball, M.eye, 1300, false), pup: inst(ball, M.pupil, 1300, false), hair: inst(hair, M.whip, 2400, false), rbc: inst(cell(), M.rbc, 230), body: inst(ball, M.moldA, 900), bodyB: inst(ball, M.moldW, 700), fuzz: inst(new THREE.ConeGeometry(0.5, 1, 6), M.moldW, 900)}; };
+export const makeMacro = (d: Kit) => { const M = d.M, c = capsule(), hair = new THREE.ConeGeometry(0.035, 0.75, 5); hair.translate(0, 0.37, 0); return {sleeve: sleeve(), ring: skinRing(), germ: inst(c, M.germ, 520), germP: inst(c, M.germP, 200), germD: inst(c, M.germD, 620), eye: inst(ball, M.eye, 1300, false), pup: inst(ball, M.pupil, 1300, false), hair: inst(hair, M.whip, 2400, false), rbc: inst(cell(), M.rbc, 230), body: inst(fluff, M.moldA, 900), bodyB: inst(fluff, M.moldW, 700), fuzz: inst(new THREE.ConeGeometry(0.5, 1, 6), M.moldW, 900)}; };
 export type MacroD = ReturnType<typeof makeMacro>;
 const X = new THREE.Vector3(1, 0, 0), D = new THREE.Vector3(), P = new THREE.Vector3(), V = new THREE.Vector3(), QN = new THREE.Quaternion(), QR = new THREE.Quaternion();
 /** one germ with two eyes and a few whips; look = where its face points */
