@@ -1,0 +1,22 @@
+// 11 penicillin - look: warm daylight rooms, blue nights with one lamp, a burning battlefield.
+import * as THREE from 'three';
+import type {Tod} from '../../engine/look/look';
+import type {V3} from '../../engine/core/clock';
+import {T, W, camKey, nightOf, setOf} from './world';
+import {mood} from './light';
+import {makeRays} from '../08_stepwell/rays';
+export const makeFx = makeRays;
+export const PRO_CAST = true, FACE_CAST = 0, NO_INK = true, TONEMAP = 'aces', CONTACT_Y = true, SHAFTS = false, TONE = true, SHARP = true, LAMPS: V3[] = [];
+export const TOD: [number, Tod][] = [[0, 'day']];
+export const INTERIOR = {shots: [] as string[], centre: [0, 0] as [number, number], pool: [0, 0, 0] as V3, lamp: [0, 3, 0] as V3, lampPt: [0, 2, 0] as V3, cool: [0, 1, 0] as V3, warm: [0, 2, 0] as V3};
+export const CAM = (rt: number): any => { const k = camKey(rt), p = new THREE.Vector3(k[0], k[1], k[2]), l = new THREE.Vector3(k[3], k[4], k[5]), q = ([[T.boom0, 0.6], [T.boom0 + 0.75, 0.6], [T.boom0 + 1.5, 0.6], [T.hit, 2.0]] as const).map(([h, a]) => { const d = (rt - h) * 30; return d > 0 && d < 16 ? a * Math.exp(-d / 4.6) : 0; }).reduce((a, b) => a + b, 0);
+  return {p, l, fov: k[6], roll: 0.004 * q * Math.sin(rt * 47), yaw: 0.0009 * Math.sin(rt * 1.2) + 0.005 * q * Math.sin(rt * 57), pitch: 0.0007 * Math.sin(rt + 1) + 0.006 * q * Math.sin(rt * 69 + 1), blur: 0, key: 'flight', focus: p.distanceTo(l), cInf: 5, setup: null, shot: 'flight', anchor: l}; };
+export const SUN = (f: number): V3 => { const d = mood(f / 30).d; return [d[0] * 10, d[1] * 10, d[2] * 10]; };
+export const CHAR_TINT = (f: number) => { const t = f / 30, s = setOf(t); return '#' + new THREE.Color('#fffaf2').lerp(new THREE.Color('#7f8cc8'), nightOf(t) * (s === 'tent' ? 0.0 : 0.62)).lerp(new THREE.Color('#d8a67c'), s === 'tent' ? 0.55 : s === 'war' ? 0.6 : 0).lerp(new THREE.Color('#ffd9a0'), s === 'war' ? Math.min(0.7, W(t).flash) : 0).getHexString(); };
+export const FOG = (f: number) => { const s = setOf(f / 30), n = nightOf(f / 30); return s === 'war' ? {color: '#6a4348', near: 9, far: 62} : s === 'wound' ? {color: '#5a0a1a', near: 7, far: 46} : s === 'garden' || s === 'market' ? {color: '#c9b694', near: 26, far: 190} : s === 'plant' || s === 'depot' ? {color: '#8a8078', near: 16, far: 80} : {color: n ? '#1a2242' : '#b8ab92', near: 9, far: 60}; };
+export const MOOD = (_f: number) => 0;
+export const DOF = 0.12, NOISE = 0.01, VIG = 0.7, SH = 0.94, AO = 0.75, AOR = 0.6, HALO = 0;
+const G = {ky: [0.0, 0.075, 0.245, 0.55, 0.85, 0.965, 1], sat: [1.02, 1.06, 0.96], tintS: [0.012, 0.004], tintM: [0.0, 0.003], tintH: [-0.006, 0.008]};
+export const GRADE = {day: G, golden: G, workshop: G};
+export const COLOUR = {day: {vib: [0.08, 0.05, 0.1, 0.4], hue: [0.2, -0.05, 0.05, -0.1], hue2: [0.0, 0.3]}};
+export const BLACK: V3 = [0, 0, 0.003];
