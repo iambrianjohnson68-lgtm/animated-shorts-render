@@ -8,8 +8,8 @@ for l in open(sys.argv[1], encoding='utf-8'):
     if not m: continue
     k, s = m.groups(); n = len(s); tot[T] += n + 1; sec = n / CPS; e = []
     if k == 'hook' and not s.startswith('आप'): e.append('does not start with आप')
-    if k == 'hook' and sec > 3: e.append('hook long')
-    if k not in ('hook', 'end') and not 4.8 <= sec <= 7.7: e.append(f'step length')
+    if k == 'hook' and sec > 5: e.append('hook long')
+    if any(len(x) / CPS > 11 for x in re.split('[।]', s)): e.append('one sentence over 11 s')   # length is free (25 Dec 2026): only a sentence too long to follow is flagged
     if re.search(r'(ोगे|ओगे|ऊँगा|ूँगा|ेंगे|ेगा|ेगी|िए)(?=[\s,।!?]|$)', re.sub('चाहिए|इसलिए|(?<!\\S)(लिए|दिए|किए)', '', s)): e.append('future / command')
     if '?' in s: e.append('question')
     if re.search(r'["“”!]|\[', s): e.append('quote / shout / tag')
