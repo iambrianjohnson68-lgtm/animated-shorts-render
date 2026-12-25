@@ -67,7 +67,7 @@ def ge(): q = tt(.34); return np.sin(2 * np.pi * np.cumsum(72 + 48 * np.exp(-q *
 def tin(): q = tt(.08); return bp(rng.standard_normal(len(q)), 5000, 11000) * np.exp(-q * 70)
 MOT = [62, 66, 69, 71, 69, 66, 64, 66, 62, 66, 69, 74, 73, 69, 66, 64]; ch = [50, 50, 55, 57]
 for n in range(int(N / SR / (B / 2)) + 1):
-    q = n * B / 2; i = n % 16; quiet = dk - .02 <= q < SHOT.get('cold', 0)
+    q = n * B / 2; i = n % 16; quiet = dk - .02 <= q < SHOT.get(NG.get('quiet_to', 'cold'), 0)
     if q > N / SR - .4: break
     if not quiet:
         if i % 8 in (0, 5): put(mu, ge(), q, .5)
