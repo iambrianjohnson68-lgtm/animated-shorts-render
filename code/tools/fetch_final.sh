@@ -6,3 +6,4 @@ $G run view $R --json conclusion,jobs --jq '.conclusion, (.jobs[]|select(.conclu
 for a in sheets-$V-Video final-$V-Video; do for n in 1 2 3; do $G run download $R -n $a -D "$D" && break; sleep 20; done; done; [ "$($G run view $R --json conclusion --jq .conclusion)" = success ] && cp -n "$D/${V}_Video.mp4" "renders/Non finalized/$V/$N"
 J=$($G run view $R --json jobs --jq '.jobs[]|select(.name=="join")|.databaseId'); $G api repos/iambrianjohnson68-lgtm/animated-shorts-render/actions/jobs/$J/logs | grep -aE 'frames written|black patches|frozen stretches|duration=' | sed 's/.*Z //'
 ffprobe -v error -select_streams v -show_entries stream=codec_name,profile,width,height,pix_fmt,color_space,color_transfer,color_primaries,r_frame_rate,nb_frames -of default=nw=1 "$D/${V}_Video.mp4"; ls -la "$D"
+$G run download $R -n qa-$V-Video -D "$D/qa" 2>/dev/null; [ -f "$D/qa/qa.md" ] && cat "$D/qa/qa.md"

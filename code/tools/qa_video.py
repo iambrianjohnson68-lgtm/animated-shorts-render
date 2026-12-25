@@ -26,7 +26,7 @@ else:
     if abs(I + 14) > 1: FAIL.append(f'sound: {I} LUFS, should be about -14')
     if P > -0.5: FAIL.append(f'sound: peak {P} dB is too loud')
 # --- every frame
-pr = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', vid, '-vf', f'scale={W}:{H}:flags=area,format=rgb24', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE); M, prev, prev2 = [], None, None
+pr = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', vid, '-vf', f'scale={W}:{H}:flags=area,format=rgb24', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE); M, prev, prev2, SM = [], None, None, []
 while True:
     b = pr.stdout.read(W * H * 3)
     if len(b) < W * H * 3: break
@@ -35,13 +35,18 @@ while True:
     B = g[:, :264].reshape(60, 8, 33, 8).transpose(0, 2, 1, 3).reshape(60, 33, 64).std(2)      # 8x8 blocks: how much is drawn in each
     lap = abs(4 * g[1:-1, 1:-1] - g[:-2, 1:-1] - g[2:, 1:-1] - g[1:-1, :-2] - g[1:-1, 2:]).mean(); band = lime[int(.655 * H):int(.745 * H)]
     side = int(.04 * W); edge = lime[int(.655 * H):int(.745 * H), :side].sum() + lime[int(.655 * H):int(.745 * H), -side:].sum()
-    M.append((g.mean(), (g < 9).mean(), (mx > 252).mean() if False else (mn > 249).mean(), (mx - mn).mean(), (B[30:] < 1.0).mean(), (B < 1.0).mean(), lap, 0 if prev is None else abs(g - prev).mean(), 0 if prev2 is None else abs(g - prev2).mean(), band.sum(), edge)); prev2, prev = prev, g
+    SM.append(g[::2, ::2].astype(np.uint8)); M.append((g.mean(), (g < 9).mean(), (mn > 249).mean(), (mx - mn).mean(), (B[30:] < 1.0).mean(), (B < 1.0).mean(), lap, 0 if prev is None else abs(g - prev).mean(), 0 if prev2 is None else abs(g - prev2).mean(), band.sum(), edge)); prev2, prev = prev, g
 M = np.array(M); N = len(M); lum, blk, wht, sat, flatlow, flat, lap, d1, d2, cap, edge = M.T; med = lambda q, r=6: np.array([np.median(q[max(0, i - r):i + r + 1]) for i in range(N)])
 if N != plan['total'] and N != plan['total'] - 1: FAIL.append(f"{N} frames, the story has {plan['total']}")
 say(np.where(blk - med(blk) > .035)[0], 1, 'black patch', FAIL); say(np.where(lum < 14)[0], 1, 'almost black picture', FAIL); say(np.where(wht > .30)[0], 3, 'blown out white', FAIL); say(np.where(wht > .15)[0], 15, 'large pure white area', LOOK)
 fz = [r for r in runs(np.where(d1[1:] < .03)[0] + 1) if r[1] - r[0] >= 2]; [say(range(q[0], q[1] + 1), 1, 'frozen picture', FAIL) for q in fz]
-# one frame that belongs neither to the picture before nor to the one after it (the 25 Dec 2026 Burj mistake)
-D1 = np.append(d1, 0); pop = [i for i in range(2, N - 2) if d1[i] > 9 and D1[i + 1] > 9 and d1[i - 1] < .45 * d1[i] and D1[i + 2] < .6 * D1[i + 1]]; say(pop, 1, 'one-frame flash', FAIL)
+# one frame that belongs neither to the picture before nor to the one after it. A camera shake is the same picture moved a little, so it is compared after the best small shift
+def same(i, j):
+    a, b, best, o = SM[i].astype(np.int32), SM[j].astype(np.int32), 1e9, 10
+    for dy in range(-o, o + 1):
+        for dx in range(-6, 7): best = min(best, abs(a[o:-o, 6:-6] - b[o + dy:b.shape[0] - o + dy, 6 + dx:b.shape[1] - 6 + dx])[::2, ::2].mean())
+    return best
+D1 = np.append(d1, 0); pop = [i for i in range(2, N - 2) if d1[i] > 9 and D1[i + 1] > 9 and d1[i - 1] < .45 * d1[i] and D1[i + 2] < .6 * D1[i + 1]]; pop = [i for i in pop if same(i, i - 1) > .55 * d1[i] and same(i, i + 1) > .55 * D1[i + 1]]; say(pop, 1, 'one-frame flash', FAIL)
 say(np.where(sat < 14)[0], 20, 'grey, washed-out picture', LOOK); say(np.where(flatlow > .34)[0], 12, 'plain, empty lower half (missing detail)', LOOK); say(np.where(lap < 2.1)[0], 12, 'soft or empty picture', LOOK)
 T = np.arange(N) / 30; on = np.zeros(N, bool)
 for s0, e0 in plan['key']: on |= (T >= s0 + .12) & (T < e0 - .05)

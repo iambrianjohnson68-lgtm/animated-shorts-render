@@ -79,5 +79,23 @@ jobs:
         run: ffmpeg -v error -y -i "${V}_${COMP}.mp4" -vf "fps=2,scale=180:-2,tile=13x4" -q:v 2 sheet_%d.jpg
       - uses: actions/upload-artifact@v4
         with: {name: "sheets-${{ inputs.video }}-${{ inputs.comp }}", path: "sheet_*.jpg", retention-days: 14}
-      - name: check every frame for black patches and frozen stretches
-        run: pip install -q numpy && python code/tools/check_black.py "${V}_${COMP}.mp4" && python code/tools/check_freeze.py "${V}_${COMP}.mp4"
+  # the QA decides if the run is green: every frame, in numbers and in the picture (code/tools/QA.md)
+  qa:
+    needs: [join]
+    if: inputs.frames == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: {V: "${{ inputs.video }}", COMP: "${{ inputs.comp }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: code/package-lock.json}
+      - run: cd code && npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: {name: "final-${{ inputs.video }}-${{ inputs.comp }}", path: v}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q numpy
+      - name: QA of every frame
+        run: bash code/tools/qa.sh v/*.mp4 "$V" "$COMP" qa
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "qa-${{ inputs.video }}-${{ inputs.comp }}", path: qa, retention-days: 14}
