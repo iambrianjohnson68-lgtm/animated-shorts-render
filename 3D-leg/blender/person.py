@@ -59,6 +59,11 @@ class Person:
         d = t - o; L = max(abs(l1 - l2) + .01, min(l1 + l2 - .003, d.length)); d.normalize(); c = (l1 * l1 + L * L - l2 * l2) / (2 * L); h = math.sqrt(max(0, l1 * l1 - c * c))
         p = Vector(pole); p = (p - d * p.dot(d)).normalized(); s.aim(U, W, o + d * c + p * h); s.aim(W, E, o + d * L)
 
+    def crouch(s, d):
+        """The body has sunk by d metres: bend the knees so that the feet stay where they stand."""
+        for k in 'LR':
+            F = f'foot.{k}'; v0 = s.w(F, True) - s.w(F); s.reach(k, s.w(F) + Vector((0, 0, d)), (0, -1, .1), 'upperleg01', 'lowerleg01', 'foot'); q = (s.w(F, True) - s.w(F)).rotation_difference(v0); q.angle > 1e-4 and s.turn(F, q.axis, math.degrees(q.angle))
+
     def hand(s, side, along, palm):
         """Point the hand: `along` = wrist to knuckles, `palm` = direction the palm faces (world)."""
         W = f'wrist.{side}'; k3, k2, k5 = f'finger3-1.{side}', f'finger2-1.{side}', f'finger5-1.{side}'
@@ -78,7 +83,8 @@ class Person:
     def gaze(s, target):
         for e in ('eye.L', 'eye.R'):
             a, b = s.w(e, True) - s.w(e), Vector(target) - s.w(e); q = a.rotation_difference(b)
-            if q.angle > 1e-4: s.turn(e, q.axis, min(28, math.degrees(q.angle)))
+            lim = 13 if b.normalized().z < a.normalized().z - .05 else 28         # eyes do not roll far down under open lids
+            if q.angle > 1e-4: s.turn(e, q.axis, min(lim, math.degrees(q.angle)))
 
     def key(s, frame, bones=None):
         for n in (bones or s.pb.keys()):

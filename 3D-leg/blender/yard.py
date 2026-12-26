@@ -11,7 +11,7 @@ def yard(house=True, n=34000, spread=(3.2, 6)):
     bark, crown = mat('trunk', '#6b4a30', '#8a6444', 6, .9), mat('crown', '#2f7a26', '#66a83a', 3, .7)
     if house:
         wall, trim, door, tile = mat('plaster', '#e8d29a', '#f6e6b8', 1.2, .9, bmp=.01), mat('trim', '#f4efe2', rough=.7), mat('door', '#1f7a4a', '#2c9a5e', 6, .5, (8, 1, .6)), mat('tile', '#a8492c', '#cf6a42', 3, .8); glas = mat('win', '#26343c', rough=.1)
-        box((-5.5, 6.2, 0), (4.2, 11, 3.3), wall, 0)
+        box((-5.5, 6.2, 0), (4.2, 11, 3.3), wall, 0); box((-5.5, 6.2, 3.3), (4.2, 6.3, 3.57), wall, 0)
         for x in (-4.0, -1.6, 2.9): box((x - .62, 6.12, 1.0), (x + .62, 6.22, 2.5), trim, 0); box((x - .5, 6.08, 1.1), (x + .5, 6.14, 2.4), glas, 0); [box((x - .5 + q * .25 - .02, 6.04, 1.1), (x - .5 + q * .25 + .02, 6.09, 2.4), door, 0) for q in range(5)]
         box((.0, 6.12, 0), (1.4, 6.22, 2.5), trim, 0); box((.15, 6.06, 0), (1.25, 6.14, 2.35), door, 0); g = Bag(); up_, no_ = V((0, 3.1, 1.5)).normalized(), V((0, -1.5, 3.1)).normalized()
         for c in range(45):
