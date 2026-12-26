@@ -32,7 +32,7 @@ def rgb(h):
     return (*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1)
 
 
-def mat(ob, name, image=None, tint=None, alpha=False, normal=None, bright=1.0, **kw):
+def mat(ob, name, image=None, tint=None, alpha=False, normal=None, hue=None, **kw):
     ob.data.materials.clear(); m = bpy.data.materials.new(name); m.use_nodes = True; ob.data.materials.append(m); N, K = m.node_tree.nodes, m.node_tree.links
     b = N['Principled BSDF']
     for k, v in kw.items(): b.inputs[k.replace('_', ' ')].default_value = v
@@ -40,6 +40,8 @@ def mat(ob, name, image=None, tint=None, alpha=False, normal=None, bright=1.0, *
     if image:
         t = N.new('ShaderNodeTexImage'); t.image = image; t.name = 'tex'; out = t.outputs[0]
         if alpha: K.new(t.outputs[1], b.inputs['Alpha'])
+    if hue:                                                          # [hue shift, saturation, value]
+        h = N.new('ShaderNodeHueSaturation'); K.new(out, h.inputs['Color']); h.inputs['Hue'].default_value, h.inputs['Saturation'].default_value, h.inputs['Value'].default_value = .5 + hue[0], hue[1], hue[2]; out = h.outputs[0]
     if tint:
         x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.name = 'tint'; x.inputs[0].default_value = 1; x.inputs[7].default_value = tint if isinstance(tint, tuple) else rgb(tint)
         if out: K.new(out, x.inputs[6])
@@ -78,7 +80,7 @@ def knob(name, colour, amount):
     v = N.new('ShaderNodeValue'); v.name = name; v.outputs[0].default_value = 0
     x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY' if name == 'fever' else 'MIX'; mu = N.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = amount
     K.new(v.outputs[0], mu.inputs[0]); K.new(mu.outputs[0], x.inputs[0]); K.new(col, x.inputs[6]); x.inputs[7].default_value = rgb(colour); col = x.outputs[2]
-col = N['tint'].outputs[2]; knob('pale', '#b79f86', .55); knob('fever', '#ff8f7a', .8); K.new(col, b.inputs['Base Color'])
+col = N['tint'].outputs[2]; knob('pale', '#b79f86', .55); knob('fever', '#ff9c86', .34); K.new(col, b.inputs['Base Color'])
 tc, nz, bp = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeTexNoise'), N.new('ShaderNodeBump')
 nz.inputs['Scale'].default_value = 420; nz.inputs['Detail'].default_value = 3; bp.inputs['Distance'].default_value = .0004; bp.inputs['Strength'].default_value = .35
 K.new(tc.outputs['Object'], nz.inputs['Vector']); K.new(nz.outputs[0], bp.inputs['Height']); K.new(bp.outputs[0], b.inputs['Normal'])
@@ -93,6 +95,31 @@ for o in [body] + [q[0] for q in parts.values()]:
     for md in [x for x in o.modifiers if x.type == 'SUBSURF']: o.modifiers.remove(md)
     s = o.modifiers.new('smooth', 'SUBSURF'); s.levels = 0; s.render_levels = 1
     o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+
+for frag, d in P.get('shrink', {}).items():                         # push one garment under the other
+    o = parts[frag][0]; md = o.modifiers.new('fit', 'DISPLACE'); md.strength = d; md.mid_level = 0
+for ob in [body] + [q[0] for q in parts.values()]:
+    if ob.data.shape_keys:
+        for kb in ob.data.shape_keys.key_blocks: kb.slider_max = 2
+
+# ---------- a small cut on the right index finger, seen only when a shot shows it
+if P.get('cut'):
+    dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); B = rig.data.bones; a, c = B['finger2-2.R'].head_local, B['finger2-3.R'].tail_local
+    ax = (c - a).normalized(); acr = (B['finger5-1.R'].head_local - B['finger2-1.R'].head_local).normalized(); up = ax.cross(acr).normalized()
+    if up.z < 0: up = -up                                           # back of the hand is up in the rest pose
+    side = ax.cross(up).normalized(); mid = a.lerp(c, .50); vs, fs, nu, nv = [], [], 26, 10; R = random.Random(3)
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            u, v = i / nu * 2 - 1, j / nv * 2 - 1; wd = .0017 * max(.02, 1 - abs(u) ** 2.2) * (1 + .25 * math.sin(u * 17) + .2 * math.sin(u * 31))
+            q = mid + ax * u * .0072 + side * (v * wd + .0012 * u); ok, loc, nor, _ = ev.ray_cast(q + up * .03, -up); assert ok, 'cut missed the finger'
+            vs.append(tuple(loc + nor * (.00012 + .00045 * max(0, 1 - v * v) * max(0, 1 - u * u))))
+    fs = [(i * (nv + 1) + j, i * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j) for i in range(nu) for j in range(nv)]
+    me = bpy.data.meshes.new('cut'); me.from_pydata(vs, [], fs); o = bpy.data.objects.new(NAME + '.cut', me); bpy.context.collection.objects.link(o)
+    mat(o, o.name, tint='#a30408', Roughness=.10, Coat_Weight=.8); o.data.polygons.foreach_set('use_smooth', [True] * len(fs)); o.parent = rig
+    g1 = o.vertex_groups.new(name='finger2-2.R'); g2 = o.vertex_groups.new(name='finger2-3.R'); j2 = B['finger2-3.R'].head_local
+    for i, v in enumerate(vs):
+        t = max(0, min(1, .5 + (Vector(v) - j2).dot(ax) / .008)); g1.add([i], 1 - t, 'REPLACE'); g2.add([i], t, 'REPLACE')
+    md = o.modifiers.new('arm', 'ARMATURE'); md.object = rig; print('CUT', mid, 'up', up, 'len', (c - a).length)
 
 # ---------- moustache: short strands grown from the skin between nose and lip
 if 'moustache' in P:

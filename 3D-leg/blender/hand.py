@@ -1,14 +1,15 @@
-"""3D-leg, penicillin, shot "germ" (voice 4.0-9.9 s, frames 121-298): small cut on the finger, x-ray oval, germs get in, infection runs up the arm.
+"""3D-leg, penicillin, the hospital bed (frames 74-298): Ramesh ill (voice 2.5-4.0 s), then shot "germ" (4.0-9.9 s): small cut on the finger, x-ray oval, germs get in, infection runs up the arm.
     blender -b --factory-startup -P hand.py -- build                                   (geometry only, no render)
     blender -b --factory-startup -P hand.py -- render 125,215 50 32 <outdir>
 Units are centimetres. The index finger lies along +X with its tip at x = 0; the x-ray side faces the camera."""
 import math, os, random, sys, time
 import bpy
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 R = random.Random(11)
-A, B = 121, 298
+A, B = 74, 298
 EL = math.radians(35); C, S = math.cos(EL), math.sin(EL)          # x-ray axis: 35 degrees above the sheet
 CX = 2.95                                                         # middle of the oval
 UV = lambda x, u, v: Vector((x, -u * C + v * S, u * S + v * C + .06))   # u = towards the camera, v = up in the picture
@@ -288,15 +289,15 @@ def build_germs():
 
 # ---------- the bed
 def build_set():
-    n, W = 260, 90
-    vs = []
-    for i in range(n + 1):
+    nx, n, vs = 430, 400, []
+    for i in range(nx + 1):
         for j in range(n + 1):
-            x, y = (i / n - .5) * W + 14, (j / n - .5) * W + 6
+            x, y = -62 + i / nx * 258, -190 + j / n * 241
             fold = noise.noise(Vector((x * .10 + y * .05, y * .22 - x * .04, 0))) * .95 + noise.noise(Vector((x * .33, y * .38, 4))) * .28
             arm = math.exp(-((y - 2.6) / 6.5) ** 2) * (1 / (1 + math.exp(-(x + 1.5) * 1.2)))
-            vs.append((x, y, -.92 + fold * (1 - .92 * arm) - .06 * arm))
-    fs = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
+            lie = 1 / (1 + math.exp(-(x - 58) * .3))
+            vs.append((x, y, -.92 + fold * (1 - .92 * arm) * (1 - .7 * lie) - .06 * arm - .8 * lie))
+    fs = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(nx) for j in range(n)]
     me = bpy.data.meshes.new('sheet'); me.from_pydata(vs, [], fs)
     m, b = material('sheet', Roughness=.85); b.inputs['Sheen Weight'].default_value = .2
     weave = noise_tex(1.0, 2, (22, 6, 6)) + noise_tex(1.0, 2, (6, 22, 6)); x, y, z = xyz()
@@ -308,23 +309,91 @@ def build_set():
     m, b = material('sleeve', Roughness=.8); x, y, z = xyz()
     st = E.op('LESS_THAN', E.op('PINGPONG', x, .8), .17); weave = noise_tex(1.0, 2, (30, 6, 6))
     E.nt.links.new(mixc(st, '#b9cfe0', '#3f6b99'), b.inputs['Base Color']); bump(b, weave, .04)
-    link(tube([(20.2, 2.9, .55, 3.25), (20.6, 2.9, .55, 3.4), (21.6, 2.9, .6, 3.25), (23, 3, .65, 3.5), (25, 3, .7, 3.45), (28, 3.1, .8, 3.9), (36, 3.2, 1, 4.3)], 72, .16, .8, caps=False, wob=.16), 'sleeve', m)
+    link(tube([(20.2, 2.9, .55, 3.25), (20.6, 2.9, .55, 3.4), (21.6, 2.9, .6, 3.25), (23, 3, .65, 3.5), (25, 3, .7, 3.45), (28, 3.1, .8, 3.9), (36, 3.2, 1.6, 4.5), (45, 3.4, 2.4, 5.2), (54, 3.2, 4, 6.0), (63, 2.6, 6, 6.8), (72, 1.6, 7.5, 7.4)], 72, .2, .84, caps=False, wob=.16), 'sleeve', m)
     m, b = material('iron', Metallic=.85, Roughness=.3); b.inputs['Base Color'].default_value = rgb('#c3ccd2')
-    link(tube([(-40, 38, 14, 1.0), (0, 38, 14, 1.0), (60, 38, 14, 1.0)], 24, 2), 'rail', m)
-    for i in range(12): link(tube([(-36 + i * 8, 38, -20, .55), (-36 + i * 8, 38, 0, .55), (-36 + i * 8, 38, 14, .55)], 16, 2), 'bar', m)
+    link(tube([(-60, 41, 14, 1.0), (0, 41, 14, 1.0), (190, 41, 14, 1.0)], 24, 3), 'rail', m); link(tube([(-60, 41, 34, 1.3), (0, 41, 34, 1.3), (190, 41, 34, 1.3)], 24, 3), 'rail2', m)
+    for i in range(28): link(tube([(-36 + i * 8, 41, -20, .55), (-36 + i * 8, 41, 0, .55), (-36 + i * 8, 41, 34, .55)], 16, 2), 'bar', m)
     m, b = material('wall', Roughness=.7); b.inputs['Base Color'].default_value = rgb('#3fb2d8')
     me = bpy.data.meshes.new('wall'); me.from_pydata([(-300, 130, -90), (320, 130, -90), (320, 130, 220), (-300, 130, 220)], [], [(0, 1, 2, 3)]); link(me, 'wall', m)
 
 
+# ---------- Ramesh, ill: the same person as in the garden, his right arm ends in the hand above
+PX = 87.0
+def build_patient():
+    from person import Person, SICK
+    p = Person('ramesh', '.bed'); g = p.rig; p.quiet(True)
+    g.rotation_mode = 'XYZ'; g.rotation_euler = (-math.pi / 2, 0, 0); g.scale = (100, 100, 100); g.location = (PX, -140, 9.6); bpy.context.view_layer.update()
+    nt = p.body.data.materials[0].node_tree.nodes                    # skin depths are real sizes: metres -> centimetres
+    nt['Principled BSDF'].inputs['Subsurface Scale'].default_value *= 100
+    for n in nt:
+        if n.type == 'BUMP': n.inputs['Distance'].default_value *= 100
+    p.reach('R', (18, 2.9, 1.5), (0, -1, .4)); e = p.pb['lowerarm01.R']; e.scale = (.02, .02, .02); e.keyframe_insert('scale', frame=A)
+    p.reach('L', (PX + 34, -52, 6), (1, 0, .2)); p.turn('spine02', (1, 0, 0), 5)
+    base = {n: p.pb[n].rotation_quaternion.copy() for n in ('neck01', 'neck02', 'head')}
+    p.key(A)
+    for f in range(A, 131, 2):
+        t = f / 30; shake = .55 * math.sin(t * 41) + .4 * math.sin(t * 57 + 1); roll = 34 + 5 * math.sin(t * 2.2)
+        for n, q in base.items(): p.pb[n].rotation_quaternion = q
+        bpy.context.view_layer.update()
+        p.turn('neck01', (1, 0, 0), 9); p.turn('neck02', (0, 1, 0), -roll * .4); p.turn('head', (0, 1, 0), -roll * .6 + shake); p.turn('head', (1, 0, 0), 13 + shake * .6)
+        for n in base: p.pb[n].keyframe_insert('rotation_quaternion', frame=f)
+        b = .30 + .45 * max(0, math.sin(t * 3.1)) ** 6
+        p.face({**SICK, 'eyeBlink': b, 'jawOpen': .20 + .07 * math.sin(t * 19), 'mouthStretch': .3 + .15 * math.sin(t * 23)}, f)
+    for e in ('eye.L', 'eye.R'): p.turn(e, (1, 0, 0), -4)
+    p.knob('fever', 1); p.knob('pale', .55); p.quiet(False)
+    nt['Principled BSDF'].inputs['Roughness'].default_value = .30; nt['Principled BSDF'].inputs['Coat Weight'].default_value = .25      # sweat
+    print('BUILD head', p.w('head'), 'eye', p.w('eye.R'), 'shoulder', p.w('upperarm01.R'), 'elbow', p.w('lowerarm01.R'))
+    # striped hospital pyjama instead of the sweater
+    m, b = material('pyjama', Roughness=.8); x, y, z = xyz(); st = E.op('LESS_THAN', E.op('PINGPONG', x, .012), .0026); weave = noise_tex(900, 2)
+    E.nt.links.new(mixc(st, '#b9cfe0', '#3f6b99'), b.inputs['Base Color']); bump(b, weave, .04)
+    for o in p.meshes:
+        if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
+        if 'pants' in o.name or o.name.split('.')[1] == 'cut': o.hide_render = True
+    # sweat drops on forehead and cheek
+    m, b = material('sweat', Roughness=.03, Transmission_Weight=.9, IOR=1.33); b.inputs['Base Color'].default_value = (.9, .97, 1, 1)
+    dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(100); ev = p.body.evaluated_get(dg); inv = ev.matrix_world.inverted(); hd = p.w('head'); up = p.w('eye.R')
+    out = (Vector((-.35, -.35, 1))).normalized(); n = 0
+    for k in range(400):
+        q = p.w('head', True).lerp(up, R.uniform(.25, 1.1)) + Vector([R.gauss(0, 3.6) for _ in range(3)]) + out * 14
+        ok, loc, nor, _ = ev.ray_cast(inv @ q, (inv.to_3x3() @ -out).normalized())
+        if not ok: continue
+        w = ev.matrix_world @ loc
+        if (w - up).length < 2.6: continue
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=R.uniform(.10, .24), location=w); d = bpy.context.object; d.data.materials.append(m); bpy.ops.object.shade_smooth()
+        d.parent = g; d.parent_type = 'BONE'; d.parent_bone = 'head'; bpy.context.view_layer.update(); d.matrix_world = Matrix.Translation(w); n += 1
+        if n >= 26: break
+    # pillow
+    vs, fs, k = [], [], 48
+    for i in range(k + 1):
+        for j in range(2 * k):
+            th, ph = i / k * math.pi, j / k * math.pi; f = lambda c, e: math.copysign(abs(c) ** e, c)
+            q = Vector((f(math.sin(th) * math.cos(ph), .55) * 33, f(math.sin(th) * math.sin(ph), .55) * 19, f(math.cos(th), .8) * 7.5))
+            dent = math.exp(-((q.x + 1) / 11) ** 2 - ((q.y - 0) / 12) ** 2) * 5.0 if q.z > 0 else 0
+            vs.append((PX + q.x, 23 + q.y, 4.6 + q.z - dent + noise.noise(q * .11) * 1.2 + noise.noise(q * .3) * .4))
+    fs = [(i * 2 * k + j, (i + 1) * 2 * k + j, (i + 1) * 2 * k + (j + 1) % (2 * k), i * 2 * k + (j + 1) % (2 * k)) for i in range(k) for j in range(2 * k)]
+    me = bpy.data.meshes.new('pillow'); me.from_pydata(vs, [], fs); m, b = material('pillow', Roughness=.85); b.inputs['Base Color'].default_value = rgb('#dfe5e6'); bump(b, noise_tex(1.0, 2, (9, 3, 3)), .03); link(me, 'pillow', m)
+    # red wool blanket over him, folded back at the chest
+    vs, nx, ny = [], 150, 220
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            x, y = PX - 40 + i / nx * 92, -4 - j / ny * 180; q = (x - PX) / 25; hump = 22 * max(0, 1 - abs(q) ** 2.6) ** .62 if abs(q) < 1 else 0
+            legs = .74 + .26 * (1 / (1 + math.exp(-(y + 55) * .09))); fold = noise.noise(Vector((x * .07, y * .05, 9))) * 2.6 + noise.noise(Vector((x * .19, y * .11, 3))) * 1.1
+            edge = 1.6 * math.exp(-((y + 9) / 4.2) ** 2); vs.append((x, y, .5 + hump * legs + (fold + 1.4) * (.45 + .55 * min(1, hump / 8)) + edge))
+    fs = [(i * (ny + 1) + j, (i + 1) * (ny + 1) + j, (i + 1) * (ny + 1) + j + 1, i * (ny + 1) + j + 1) for i in range(nx) for j in range(ny)]
+    me = bpy.data.meshes.new('blanket'); me.from_pydata(vs, [], fs); m, b = material('blanket', Roughness=.95); b.inputs['Sheen Weight'].default_value = .5; x, y, z = xyz()
+    band = E.op('LESS_THAN', E.op('ABSOLUTE', y + 14), 2.2); wool = noise_tex(3.2, 6); E.nt.links.new(mixc(band, mixc(wool.step(.3, .7), '#8f1518', '#c22a26'), '#e8d9b8'), b.inputs['Base Color']); bump(b, wool, .22)
+    o = link(me, 'blanket', m); md = o.modifiers.new('t', 'SOLIDIFY'); md.thickness = .7
+
+
 # ---------- camera and light
 KEYS = [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
-    (4.03, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
+    (2.40, (3.0, .05, .1), 7.4, 34, 8), (2.80, (3.2, .1, .1), 8.4, 33, 10), (3.36, (82, 19, 12), 34.0, 40, 26), (3.66, (82, 19, 12), 32.0, 40, 24), (4.12, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
     (7.95, (2.65, .05, -.2), 4.7, 35, -3), (8.85, (9.8, 1.0, -.8), 22.5, 34, 16), (9.95, (10.1, 1.0, -.8), 23.2, 35, 11)]
 
 
 def cam_at(t):
     i = max(0, min(len(KEYS) - 2, sum(k[0] <= t for k in KEYS) - 1)); a, b = KEYS[i], KEYS[i + 1]
-    hold = i in (0, 2, 4); k = max(0, min(1, (t - a[0]) / (b[0] - a[0]))); k = k if hold else ss(0, 1, k)
+    hold = i in (0, 2, 4, 6, 8); k = max(0, min(1, (t - a[0]) / (b[0] - a[0]))); k = k if hold else ss(0, 1, k)
     mix = lambda p, q: p + (q - p) * k
     w = math.exp(mix(math.log(a[2]), math.log(b[2])))
     kk = k if hold else (a[2] - w) / (a[2] - b[2])          # pan together with the zoom, so the target never leaves the picture
@@ -356,7 +425,7 @@ def build_cam():
 
 
 T = time.time()
-build_hand(); build_germs(); build_set(); build_cam()
+build_hand(); build_germs(); build_set(); build_patient(); build_cam()
 print(f'BUILD {len(sc.objects)} objects, {sum(len(o.data.vertices) for o in sc.objects if o.type == "MESH")} points, {time.time() - T:.1f}s', flush=True)
 
 if ARGS[0] == 'render':

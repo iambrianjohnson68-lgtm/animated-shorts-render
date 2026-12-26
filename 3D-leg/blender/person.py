@@ -91,9 +91,9 @@ class Person:
         if frame is not None: o.keyframe_insert('default_value', frame=frame)
 
 
-PAIN = {'browDown': .75, 'browInnerUp': .55, 'eyeSquint': .8, 'cheekSquint': .7, 'eyeBlink': .25, 'mouthStretch': .55, 'mouthUpperUp': .35, 'mouthLowerDown': .45, 'jawOpen': .22, 'mouthFrown': .3, 'noseSneer': .5}
-SICK = {'browInnerUp': .9, 'eyeBlink': .42, 'jawOpen': .16, 'mouthFrown': .45, 'mouthStretch': .2, 'eyeSquint': .25, 'mouthLowerDown': .15}
-FEAR = {'browInnerUp': 1.0, 'browOuterUp': .3, 'eyeWide': .75, 'jawOpen': .3, 'mouthStretch': .5, 'mouthFrown': .35}
+PAIN = {'browDown': .8, 'browInnerUp': 1.1, 'eyeSquint': .8, 'cheekSquint': .7, 'eyeBlink': .25, 'mouthStretch': .55, 'mouthUpperUp': .35, 'mouthLowerDown': .45, 'jawOpen': .22, 'mouthFrown': .3, 'noseSneer': .5}
+SICK = {'browInnerUp': 1.7, 'eyeBlink': .42, 'jawOpen': .16, 'mouthFrown': .45, 'mouthStretch': .2, 'eyeSquint': .25, 'mouthLowerDown': .15}
+FEAR = {'browInnerUp': 1.7, 'browOuterUp': .3, 'eyeWide': .75, 'jawOpen': .3, 'mouthStretch': .5, 'mouthFrown': .35}
 CALM = {'mouthSmile': .25, 'browInnerUp': .1}
 
 
