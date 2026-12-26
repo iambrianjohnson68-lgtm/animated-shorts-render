@@ -22,13 +22,13 @@ const Row: React.FC<{ws: W[]; t: number; px: number; big?: boolean}> = ({ws, t, 
 const Cap: React.FC = () => {
   const [h] = React.useState(() => delayRender('fonts')); React.useEffect(() => { Promise.all([document.fonts.load('800 80px "CapPop"', 'क'), document.fonts.load('400 80px "CapDeva"', 'क')]).then(() => continueRender(h)); }, [h]);
   const t = useCurrentFrame() / 30, i = TL.findIndex((o) => t >= o.s - 0.03 && t < o.e); if (i < 0) return null; const o = TL[i];
-  const len = clusters(o.key.map((w) => w.t).join(' ')), big = Math.min(236, 860 / (len * 0.66)), small = 92, Icon = ICONS[o.icon], a = t - o.ks + 0.03, out = cl((o.e - t) / 0.1), iw = small * (o.icon === 'ecg' ? 1.95 : 1.42);
-  const icon = <svg viewBox={o.icon === 'ecg' ? '0 0 136 100' : '0 0 100 100'} width={iw} height={small * 1.42} style={{overflow: 'visible', color: LIME, flex: 'none', transform: `scale(${0.7 + 0.3 * (1 - (1 - cl(a / 0.3)) ** 3)}) rotate(${-14 * (1 - cl(a / 0.3)) ** 2}deg)`}} stroke={LIME} fill="none" strokeWidth={7.5} strokeLinecap="round" strokeLinejoin="round">{a > 0 && <Icon u={cl(a / 0.42)} t={a} />}</svg>;
+  const len = clusters(o.key.map((w) => w.t).join(' ')), big = Math.min(236, 860 / (len * 0.66)), small = 92, Icon = ICONS[o.icon], a = t - o.ks + 0.03, out = cl((o.e - t) / 0.1), ih = small * 1.78, iw = ih * (o.icon === 'ecg' ? 1.36 : 1);
+  const icon = <svg viewBox={o.icon === 'ecg' ? '0 0 136 100' : '0 0 100 100'} width={iw} height={ih} style={{overflow: 'visible', margin: `${-small * 0.2}px 0`, color: LIME, flex: 'none', transform: `scale(${0.7 + 0.3 * (1 - (1 - cl(a / 0.3)) ** 3)}) rotate(${-14 * (1 - cl(a / 0.3)) ** 2}deg)`}} stroke={LIME} fill="none" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round">{a > 0 && <Icon u={cl(a / 0.42)} t={a} />}</svg>;
   const side = o.right ? 'flex-end' : 'flex-start';
   return <AbsoluteFill style={{fontFamily: '"CapPop", "CapDeva", sans-serif', fontWeight: 800, letterSpacing: '-.012em', opacity: out}}>
-    <div style={{position: 'absolute', left: 0, width: 1025, top: 1080, transform: `translateY(-50%) translateY(${-14 * (1 - out)}px)`, display: 'flex', justifyContent: 'center'}}>
+    <div style={{position: 'absolute', left: 0, width: 1025, top: 1092, transform: `translateY(-50%) translateY(${-14 * (1 - out)}px)`, display: 'flex', justifyContent: 'center'}}>
       <div style={{position: 'relative', display: 'inline-flex', flexDirection: 'column', alignItems: side}}>
-        <div style={{position: 'absolute', inset: '-90px -170px', background: 'radial-gradient(closest-side, rgba(4,10,6,.58), rgba(4,10,6,.34) 55%, rgba(4,10,6,0))', opacity: cl((t - o.s + 0.03) / 0.16)}} />
+        <div style={{position: 'absolute', inset: '-90px -170px', background: 'radial-gradient(closest-side, rgba(4,10,6,.44), rgba(4,10,6,.24) 55%, rgba(4,10,6,0))', opacity: cl((t - o.s + 0.03) / 0.16)}} />
         <div style={{position: 'relative', display: 'flex', flexDirection: 'column', alignItems: side, filter: 'drop-shadow(0 0 2px rgba(0,0,0,.7)) drop-shadow(0 5px 12px rgba(0,0,0,.55))'}}>
           {o.top.length > 0 && <div style={{marginLeft: o.right ? 0 : big * 0.2, marginRight: o.right ? big * 0.2 : 0, marginBottom: big * 0.06}}><Row ws={o.top} t={t} px={small} /></div>}
           <div style={{transform: `scale(${punch(t, o.ks)})`, transformOrigin: o.right ? '80% 60%' : '20% 60%', filter: `drop-shadow(0 0 ${14 + 26 * Math.max(0, 1 - a / 0.5)}px rgba(200,250,60,${0.28 + 0.4 * Math.max(0, 1 - a / 0.5)}))`}}><Row ws={o.key} t={t} px={big} big /></div>

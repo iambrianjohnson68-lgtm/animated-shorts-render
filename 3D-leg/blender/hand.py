@@ -413,7 +413,7 @@ def cam_at(t):
     kk = k if hold else (a[2] - w) / (a[2] - b[2])          # pan together with the zoom, so the target never leaves the picture
     look = Vector(a[1]).lerp(Vector(b[1]), kk); el, az = math.radians(mix(a[3], b[3])), math.radians(mix(a[4], b[4]))
     dist = w * 16 / 9 / 2 / math.tan(math.radians(20))
-    d = Vector((-math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))); up = (UP_ - d * d.z).normalized(); lift = .10 - .06 * ss(2.62, 3.08, t) + .06 * ss(3.70, 4.16, t)
+    d = Vector((-math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))); up = (UP_ - d * d.z).normalized(); lift = .10 - .015 * ss(2.62, 3.08, t) + .015 * ss(3.70, 4.16, t)
     look = look - up * w * 16 / 9 * lift                             # the action sits above the subtitles
     return look, look + d * dist, dist
 
