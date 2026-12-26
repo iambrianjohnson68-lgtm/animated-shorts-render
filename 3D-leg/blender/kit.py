@@ -100,6 +100,7 @@ def mat(name, c0, c1=None, scale=5, rough=.6, stretch=None, bmp=0, glow=0, **kw)
 
 def photo(name, tex, size=1.0, rough=.75, tint=None, depth=.004, gain=1.75):
     """Real surface (Poly Haven, already in the project), projected in metres on every side."""
+    gain *= {'weathered_planks': 1.7, 'blue_plaster_weathered': 1.35, 'rough_plaster_brick_02': 1.4, 'yellow_plaster': 1.4}.get(tex, 1)
     m, b = raw(name, Roughness=rough); N, L = m.node_tree.nodes, m.node_tree.links; tc, mp = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; L.new(tc.outputs['Object'], mp.inputs[0]); outs = []
     for k in ('diff', 'nor'):
         t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(PH, 'tex', f'{tex}_{k}.jpg'), check_existing=True); t.projection = 'BOX'; t.projection_blend = .2; L.new(mp.outputs[0], t.inputs[0]); outs.append(t)

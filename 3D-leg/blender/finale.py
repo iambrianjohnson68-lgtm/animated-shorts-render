@@ -11,8 +11,8 @@ fr = mat('gold', '#d8a53c', rough=.3, Metallic=.8); g = Bag(); W, H = .115, .148
 for a, b in (((-W - .018, -.012, -H - .018), (W + .018, .012, -H)), ((-W - .018, -.012, H), (W + .018, .012, H + .018)), ((-W - .018, -.012, -H), (-W, .012, H)), ((W, -.012, -H), (W + .018, .012, H))): g.box(a, b)
 F_ = g.make('frame', fr, False); md = F_.modifiers.new('b', 'BEVEL'); md.width = .004; md.segments = 2; ph = mesh('photo', [(-W, -.002, -H), (W, -.002, -H), (W, -.002, H), (-W, -.002, H)], [(0, 1, 2, 3)], picture('ph', 'photo_ramesh.jpg', .35), False, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); bk = box((-W, .002, -H), (W, .008, H), wood, 0)
 g = Bag(); mg = [mat('mari1', '#f08a12', '#ffb02a', 60, .8), mat('mari2', '#f6c21c', '#ffe05a', 60, .8)]
-for i in range(27):
-    k = i / 26; x = lerp(-W - .012, W + .012, k); z = H + .012 - .215 * math.sin(math.pi * k) ** .8; c = V((x, -.024, z)); 
+for i in range(35):
+    k = .5 - .5 * math.cos(math.pi * i / 34); x = lerp(-W - .012, W + .012, k); z = H + .012 - .283 * math.sin(math.pi * k) ** .42; c = V((x, -.024, z)); 
     for j in range(26): d = V((R.gauss(0, 1), -abs(R.gauss(0, 1)) - .1, R.gauss(0, 1))).normalized(); g.ball(c + d * .0085, .0048, i % 2, 6, .3)
 gar = g.make('garland', mg); PH_ = parent([F_, ph, bk, gar], (.20, .02, TZ + H + .016), (math.radians(-9), 0, math.radians(-7)))
 g = Bag()
@@ -27,16 +27,23 @@ def wave(p, s_=1):
     p.turn('head', (0, 0, 1), 8); p.reach('R', p.w('upperarm01.R') + V((-.22, -.08, .34 * s_)), (-1, .1, -.4)); p.hand('R', (-.1, -.1, 1), (0, -1, 0)); p.curl('R', (4, 6, 8, 10), 4); p.reach('L', p.w('upperarm01.L') + V((.08, -.04, -.50 * s_)), (.3, 1, 0)); p.curl('L', (18, 20, 22, 24), 8)
 COL = []; hid = bpy.data.collections.new('src'); names = [('doctor', 1), ('suresh', 1), ('seller', 1), ('wife', 1), ('child', .72), ('ramesh', 1)]
 for nm, s_ in names:
-    for j, po in enumerate((up, wave)):
+    for j, po in enumerate((up, wave, up, wave) if nm in ('wife', 'child', 'suresh') else (up, wave)):
         if nm == 'ramesh': continue
         p = Person(nm, f'.c{j}'); p.quiet(True); p.reset(); po(p, s_=s_); p.gaze((0, -6, 2.2)); p.key(X['a']); p.face(JOY); p.quiet(False); [setattr(o, 'hide_render', True) for o in p.meshes if 'helmet' in o.name or 'strap' in o.name]; sc.collection.children.unlink(p.col); COL.append((p.col, nm))
-FRONT = [('doctor', 1, -.55, 1.55), ('suresh', 0, .42, 1.75), ('wife', 0, 1.10, 2.0), ('child', 0, .02, 1.45), ('seller', 1, -1.35, 2.1)]; spots = [(x, y, nm, j) for nm, j, x, y in FRONT]
+        dye = {'wife': (None, ('#0f4a6a', '#35a8d8'), ('#1f5a2a', '#5cc45a'), ('#8a4a08', '#ffb02a')), 'suresh': (None, ('#1a3a6a', '#5a8ad0'), ('#7a2a1a', '#d8653a'), ('#d8d4c8', '#ffffff')), 'child': (None, '#5ac8e8', '#ff7a5a', '#9ae05a')}.get(nm, (None,) * 4)[j]      # other clothes, so nobody looks like a copy
+        if dye:
+            for o in p.meshes:
+                if 'suit' in o.name:
+                    N = o.data.materials[0].node_tree.nodes; rp = next((q for q in N if q.type == 'VALTORGB'), None)
+                    if rp: rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = rgb(dye[0]), rgb(dye[1])
+                    elif 'tint' in N: N['tint'].inputs[7].default_value = rgb(dye)
+FRONT = [('doctor', 1, -.62, 3.3), ('suresh', 0, .52, 3.4), ('wife', 0, 1.25, 3.6), ('child', 0, -.02, 3.1), ('seller', 1, -1.5, 3.7)]; spots = [(x, y, nm, j) for nm, j, x, y in FRONT]
 for r_ in range(26):
-    y = 3.0 + r_ * .95 * (1 + r_ * .025); hw = 2.2 + r_ * .92
-    for i in range(int(2 * hw / .82)): x = -hw + i * .82 + R.gauss(0, .13) + (.41 if r_ % 2 else 0); spots.append((x, y + R.gauss(0, .15), None, R.randrange(2)))
+    y = 4.6 + r_ * .95 * (1 + r_ * .025); hw = 2.2 + r_ * .92
+    for i in range(int(2 * hw / .82)): x = -hw + i * .82 + R.gauss(0, .13) + (.41 if r_ % 2 else 0); spots.append((x, y + R.gauss(0, .15), None, 0))
 print('BUILD crowd', len(spots))
 for x, y, nm, j in spots:
-    c = next(q for i, q in enumerate(COL) if q[1] == nm and i % 2 == j) if nm else COL[R.randrange(len(COL))]; e = link(bpy.data.objects.new('i', None)); e.instance_type = 'COLLECTION'; e.instance_collection = c[0]; e.rotation_euler = (0, 0, math.radians(-math.degrees(math.atan2(-x, y + 5)) * .7 + R.gauss(0, 9))); e.scale = (R.uniform(.95, 1.04),) * 3; ph_, sp = R.uniform(0, 6), R.uniform(4.5, 6.5); jump = R.random() < .5
+    c = next(q for i, q in enumerate(COL) if q[1] == nm and i - next(a for a, w_ in enumerate(COL) if w_[1] == nm) == j) if nm else R.choices(COL, [{'doctor': .35, 'seller': 1.0}.get(q[1], 1.0) for q in COL])[0]; e = link(bpy.data.objects.new('i', None)); e.instance_type = 'COLLECTION'; e.instance_collection = c[0]; e.rotation_euler = (0, 0, math.radians(-math.degrees(math.atan2(-x, y + 5)) * .7 + R.gauss(0, 9))); e.scale = (R.uniform(.95, 1.04),) * 3; ph_, sp = R.uniform(0, 6), R.uniform(4.5, 6.5); jump = R.random() < .5
     if y < 16: anim(e, lambda t: dict(location=(x, y, (.10 * abs(math.sin(t * sp + ph_))) if jump else 0), rotation_euler=(0, .045 * math.sin(t * sp * .6 + ph_), e.rotation_euler.z)))
     else: e.location = (x, y, 0)
 g = Bag(); [g.leaf(V((0, 0, 0)), V((1, 0, .1)), V((0, 0, 1)), .05, i, .45) for i in (0,)]; pe = g.make('pet', mg[0]); pe.location = (0, 0, -20); g = Bag(); g.leaf(V((0, 0, 0)), V((1, 0, .1)), V((0, 0, 1)), .05, 0, .45); pr = g.make('petr', mat('red', '#d8142c', rough=.6)); pr.location = (0, 0, -20)

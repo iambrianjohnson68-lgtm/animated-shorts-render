@@ -23,7 +23,7 @@ for side in (-1, 1):
                 for q in (o, l):
                     if near: anim(q, lambda t: dict(location=(x, y, z + 1.8 * (1 - ss(t0, t0 + .22, t))), scale=(max(.001, cl((t - t0) / .08)),) * 3))
 print('BUILD crates', n)
-tb = photo('tb', 'weathered_planks', .9, .5, '#a06a3c'); box((-.95, -.62, .78), (.95, -.10, .82), tb, .006); [box((x - .03, y - .03, 0), (x + .03, y + .03, .78), tb, .004) for x in (-.88, .88) for y in (-.56, -.16)]
+tb = photo('tb', 'weathered_planks', .9, .5, '#a06a3c'); box((-.95, -.62, .78), (.95, -.10, .82), tb, .006); [box((-.93 + i * .234, -.60, .06), (-.93 + i * .234 + .225, -.585, .775), tb, .004) for i in range(8)]; [box((x - .03, y - .03, 0), (x + .03, y + .03, .78), tb, .004) for x in (-.88, .88) for y in (-.56, -.16)]
 B0 = bottle('dawa', .036, .105, .85, '#ffd76a', glow=.5); B0.location = (0, 0, -30); kids = [(k, k.location.copy(), k.scale.copy()) for k in B0.children]
 for i in range(13):
     for j in range(3): t0 = 57.35 + i * .02 + j * .03; e = parent([copy(k, l_, (0, 0, 0), tuple(s_)) for k, l_, s_ in kids]); x_, y_ = -.84 + i * .14, -.52 + j * .13; anim(e, lambda t: dict(location=(x_, y_, .82), scale=(max(.001, pop(t, t0, .25)),) * 3))

@@ -346,7 +346,7 @@ def build_patient():
         bpy.context.view_layer.update()
         p.turn('neck01', (1, 0, 0), 9); p.turn('neck02', (0, 1, 0), -roll * .4); p.turn('head', (0, 1, 0), -roll * .6 + shake); p.turn('head', (1, 0, 0), 13 + shake * .6)
         for e in ('eye.L', 'eye.R'): p.pb[e].rotation_quaternion = (1, 0, 0, 0)
-        bpy.context.view_layer.update(); p.gaze(cam_at(56.8 if TENT else 3.35)[1] + Vector((3 * math.sin(t * 2.7), 0, 2)))
+        bpy.context.view_layer.update(); p.gaze(cam_at(56.8 if TENT else 3.35)[1] + Vector((3 * math.sin(t * 2.7), -34 if TENT else 0, -6 if TENT else 2)))
         for n in (*base, 'eye.L', 'eye.R'): p.pb[n].keyframe_insert('rotation_quaternion', frame=f)
         b = .20 + .5 * max(0, math.sin(t * 3.1)) ** 6
         p.face({**SICK, 'eyeBlink': b, 'jawOpen': .20 + .07 * math.sin(t * 19), 'mouthStretch': .3 + .15 * math.sin(t * 23)}, f)

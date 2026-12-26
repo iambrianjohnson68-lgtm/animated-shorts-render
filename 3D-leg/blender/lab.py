@@ -25,21 +25,21 @@ box((-1.45, 1.70, 1.15), (.25, 1.78, 2.55), mat('frame', '#e9e2cf', rough=.6), .
 for i in range(3): box((-1.38 + i * .54, 1.66, 1.22), (-1.38 + i * .54 + .47, 1.70, 2.48), m, 0)
 mo, b = raw('moon', Roughness=1); b.inputs['Emission Color'].default_value = rgb('#fff3cf'); q = Bag(); q.ball((-.62, 1.655, 2.15), .075, 0, 28, 0, (1, .1, 1)); q = q.make('moon', mo); glow_between(mo, lambda t: 1.6 * NIGHT(t)); anim(q, lambda t: dict(hide=NIGHT(t) < .5))
 # ---------- things on the bench
-bench = .90
+bench = .90; UPS = .13                                             # the first apparatus stands on a block, clear of the subtitles
 def flask(r, h, liq, fill, name): a = lathe([(.0001, .002), (r * .95, .002), (r, .012), (r * .96, .03), (r * .30, h * .72), (r * .26, h * .78), (r * .26, h * .97), (r * .33, h)], glass(name, '#eef9f6', .12), name); rr = lambda z: r * .95 if z < .03 else lerp(r * .95, r * .30, (z - .03) / (h * .72 - .03)); k = h * .72 * fill; b_ = lathe([(.0001, .006), (r * .9, .006), (r * .93, .015), (rr(.03) * .97, .03)] + [(rr(.03 + (k - .03) * i / 5) * .97, .03 + (k - .03) * i / 5) for i in range(1, 6)] + [(.0001, k)], liq, name + 'l'); return a, b_, k, rr(k)
-broth = mat('broth', '#d99a2e', '#f0c052', 8, .12, glow=.12); green = mat('felt', '#2c8074', '#e8f2e6', 26, .95, bmp=.004, Sheen_Weight=.4)
+broth = mat('broth', '#d99a2e', '#f0c052', 8, .12, glow=.12); green = mat('felt', '#1f7a6a', '#8fcfb2', 26, .95, bmp=.004, Sheen_Weight=.4)
 # first medicine: mould flask -> glass spout -> bottle in front of him
-fa, fb, k, rk = flask(.085, .21, broth, .52, 'fl'); g = Bag(); [g.ball((math.cos(a) * q * rk * .93, math.sin(a) * q * rk * .93, k + .004), R.uniform(.008, .017), 0, 9, .3, (1, 1, .55)) for a, q in [(R.uniform(0, math.tau), math.sqrt(R.random())) for _ in range(150)]]; FL = parent([fa, fb, g.make('felt', green)], (-.30, -.10, bench + .16))
+fa, fb, k, rk = flask(.085, .21, broth, .52, 'fl'); g = Bag(); [g.ball((math.cos(a) * q * rk * .93, math.sin(a) * q * rk * .93, k + .004), R.uniform(.008, .017), 0, 9, .3, (1, 1, .55)) for a, q in [(R.uniform(0, math.tau), math.sqrt(R.random())) for _ in range(150)]]; FL = parent([fa, fb, g.make('felt', green)], (-.30, -.10, bench + .16 + UPS))
 SHOW1 = lambda t: t < 16.2
-g = Bag(); g.tube([V((-.42, -.10, bench)), V((-.42, -.10, bench + .42))], .006); g.box((-.48, -.17, bench), (-.20, -.03, bench + .012)); g.tube([V((-.42, -.10, bench + .155)), V((-.30, -.10, bench + .155))], .005); g.tube([V((-.30 + math.cos(a) * .075, -.10 + math.sin(a) * .075, bench + .155)) for a in [i / 20 * math.tau for i in range(21)]], .004); steel = mat('steel', '#c9d2d6', rough=.25, Metallic=.9); st1 = g.make('stand', steel)
-g = Bag(); g.tube(spline([(-.235, -.10, bench + .235), (-.17, -.10, bench + .245), (-.10, -.10, bench + .21), (-.085, -.10, bench + .165)], 8), .0055, seg=10, caps=False); sp1 = g.make('spout', glass('gl2', '#e8f6f4', .3))
-B1 = bottle('dawa', .036, .105, lambda t: .03 + .85 * ss(14.05, 15.15, t), '#ffd76a', glow=.35); B1.location = (-.085, -.10, bench); LQ1 = bpy.data.materials['liquid']; glow_between(LQ1, lambda t: .25 + 1.5 * ss(14.85, 15.2, t) * (1 - ss(15.7, 16.2, t)))
+g = Bag(); g.tube([V((-.42, -.10, bench)), V((-.42, -.10, bench + .42))], .006); g.box((-.48, -.17, bench), (-.20, -.03, bench + .012)); g.tube([V((-.42, -.10, bench + .155)), V((-.30, -.10, bench + .155))], .005); g.tube([V((-.30 + math.cos(a) * .075, -.10 + math.sin(a) * .075, bench + .155)) for a in [i / 20 * math.tau for i in range(21)]], .004); steel = mat('steel', '#c9d2d6', rough=.25, Metallic=.9); st1 = g.make('stand', steel); st1.location.z = UPS; blk = box((-.50, -.20, bench), (-.01, .0, bench + UPS), wood, .006)
+g = Bag(); g.tube(spline([(-.235, -.10, bench + .235), (-.17, -.10, bench + .245), (-.10, -.10, bench + .21), (-.085, -.10, bench + .165)], 8), .0055, seg=10, caps=False); sp1 = g.make('spout', glass('gl2', '#e8f6f4', .3)); sp1.location.z = UPS
+B1 = bottle('dawa', .036, .105, lambda t: .03 + .85 * ss(14.05, 15.15, t), '#ffd76a', glow=.35); B1.location = (-.085, -.10, bench + UPS); LQ1 = bpy.data.materials['liquid']; glow_between(LQ1, lambda t: .25 + 1.5 * ss(14.85, 15.2, t) * (1 - ss(15.7, 16.2, t)))
 gold = mat('golddrop', '#ffcf4a', rough=.06, glow=.9)
 def drops(x, y, z0, z1, a, b_, every, r=.0052):
     for i in range(int((b_ - a) / every)):
         t0 = a + i * every; q = Bag(); q.ball((0, 0, 0), r, 0, 12, 0, (1, 1, 1.25)); o = q.make('dr', gold); T_ = math.sqrt(2 * (z0 - z1) / 9.8) * 1.6
         keys(o, 'location', [(t0 + T_ * j / 5, (x, y, z0 - (z0 - z1) * (j / 5) ** 2)) for j in range(6)]); keys(o, 'scale', [(t0 - .14, (.001,) * 3), (t0 - .01, (1,) * 3), (t0 + T_, (1,) * 3), (t0 + T_ + .02, (.001,) * 3)])
-drops(-.085, -.10, bench + .158, bench + .05, 14.0, 15.3, .13)
+drops(-.085, -.10, bench + .158 + UPS, bench + .05 + UPS, 14.0, 15.3, .13)
 dl = lathe([(.0001, .001), (.045, .001), (.047, .012), (.045, .012), (.0001, .006)], glass('d2', '#e6f6f8', .3), 'dish2', loc=(.20, -.16, bench)); g = Bag(); [g.ball((.20 + R.gauss(0, .013), -.16 + R.gauss(0, .013), bench + .009), R.uniform(.003, .007), 0, 8, .3) for _ in range(60)]; g.make('dm', green)
 # microscope
 g = Bag(); X0, Y0 = .52, -.02; g.box((X0 - .07, Y0 - .09, bench), (X0 + .07, Y0 + .09, bench + .025)); g.tube(spline([(X0, Y0 + .07, bench + .02), (X0, Y0 + .10, bench + .15), (X0, Y0 + .07, bench + .27), (X0, Y0 + .01, bench + .31)], 6), .016, seg=12); g.tube([V((X0, Y0 - .02, bench + .15)), V((X0, Y0 + .025, bench + .39))], .019, .015, 14, 1); g.box((X0 - .05, Y0 - .06, bench + .11), (X0 + .05, Y0 + .05, bench + .122)); g.make('micro', [mat('blk', '#1d2226', rough=.3), mat('brass', '#c9963a', rough=.25, Metallic=.9)])
@@ -81,7 +81,7 @@ for r_ in range(4):
 def only(objs, fn):
     for o in objs:
         for q in [o] + list(o.children): anim(q, lambda t: dict(hide=not fn(t)))
-only([BK, st2, lam, fl, co, sh, ld, B2], SHOW2); only([B4], lambda t: 27 < t < 30.7); only([FL, st1, sp1, B1], lambda t: t < 24.5)
+only([BK, st2, lam, fl, co, sh, ld, B2], SHOW2); only([B4], lambda t: 27 < t < 30.7); only([FL, st1, sp1, B1, blk], lambda t: t < 24.5)
 # ---------- the doctor
 p = Person('doctor'); place(p, (0, .52, 0)); hz = p.w('eye.L').z
 def look(p, x, y, z, k=1): p.turn('neck01', (1, 0, 0), 6 * k)
@@ -103,8 +103,8 @@ S_ = sun((.45, .75, -.75), 2.6, (1, .95, .86), 3); bg = flat_world('#bfe0e6', .6
 for f in frames_(): t = f / 30; n_ = NIGHT(t); S_.energy = 2.6 * (1 - .93 * n_); S_.keyframe_insert('energy', frame=f); bg.inputs[1].default_value = .6 - .47 * n_; bg.inputs[1].keyframe_insert('default_value', frame=f); LA.energy = 26 * n_; LA.keyframe_insert('energy', frame=f)
 F_ = (0, .42, 1.50)
 camera([
- (13.75, (-.30, -.10, 1.18), .20, 24, 12, 'move'), (14.42, (-.19, -.10, 1.05), .36, 13, 10, 'move'), (15.05, (-.06, .15, 1.28), .80, 5, 6, 'hold'), (16.6, (-.06, .15, 1.28), .72, 5, 2, 'hold'),
- (20.6, (xs + .02, -.12, bench + .23), .30, 10, 14, 'hold'), (21.45, (xs + .02, -.12, bench + .23), .285, 10, 10, 'move'), (22.0, (xs + .20, -.12, bench + .20), .34, 8, -4, 'hold'), (22.9, (xs + .22, -.12, bench + .17), .30, 8, -8, 'move'), (23.45, (-.08, .20, 1.42), .66, 4, 6, 'hold'), (25, (-.08, .20, 1.42), .62, 4, 2, 'hold'),
- (27.0, (.02, .15, 1.22), .78, 6, 10, 'hold'), (28.6, (.02, .15, 1.26), .70, 5, 4, 'move'), (29.35, (0, .10, 1.27), 1.36, 6, 0, 'hold'), (30.42, (0, .10, 1.27), 1.30, 6, -2, 'move'), (31.0, (xt, yt, bench + .20), .62, 13, -4, 'hold'), (31.7, (xt, yt, bench + .20), .58, 11, 0, 'move'), (32.6, (xt - .04, yt, bench + .19), .40, -5, 8, 'hold'), (33.15, (xt - .02, yt, bench + .18), .40, -3, 8, 'move'), (33.62, (xt + W + .03, yt, bench + .09), .30, 9, 4, 'hold'), (35.2, (xt + W + .05, yt, bench + .08), .26, 9, -2, 'hold')],
+ (13.75, (-.30, -.10, 1.29), .20, 24, 12, 'move'), (14.42, (-.18, -.10, 1.15), .36, 13, 10, 'move'), (15.05, (-.06, .15, 1.24), .84, 5, 6, 'hold'), (16.6, (-.06, .15, 1.24), .78, 5, 2, 'hold'),
+ (20.6, (xs + .02, -.12, bench + .19), .30, 10, 14, 'hold'), (21.45, (xs + .02, -.12, bench + .19), .285, 10, 10, 'move'), (22.0, (xs + .20, -.12, bench + .115), .34, 8, -4, 'hold'), (22.9, (xs + .22, -.12, bench + .09), .30, 8, -8, 'move'), (23.45, (-.08, .20, 1.42), .66, 4, 6, 'hold'), (25, (-.08, .20, 1.42), .62, 4, 2, 'hold'),
+ (27.0, (.02, .15, 1.22), .78, 6, 10, 'hold'), (28.6, (.02, .15, 1.26), .70, 5, 4, 'move'), (29.35, (0, .10, 1.27), 1.36, 6, 0, 'hold'), (30.42, (0, .10, 1.27), 1.30, 6, -2, 'move'), (31.0, (xt, yt, bench + .20), .62, 13, -4, 'hold'), (31.7, (xt, yt, bench + .20), .58, 11, 0, 'move'), (32.6, (xt - .04, yt, bench + .19), .40, -5, 8, 'hold'), (33.15, (xt - .02, yt, bench + .18), .40, -3, 8, 'move'), (33.62, (xt + W + .03, yt, bench + .04), .30, 9, 4, 'hold'), (35.2, (xt + W + .05, yt, bench + .035), .26, 9, -2, 'hold')],
  fill=lambda t: 1.0 - .78 * NIGHT(t), lift=.10)
 done()
