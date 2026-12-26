@@ -9,7 +9,7 @@ glow_between(bpy.data.materials['liquid'], lambda t: .35 + .9 * ss(62.4, 62.8, t
 # framed photograph with a marigold garland
 fr = mat('gold', '#d8a53c', rough=.3, Metallic=.8); g = Bag(); W, H = .115, .148
 for a, b in (((-W - .018, -.012, -H - .018), (W + .018, .012, -H)), ((-W - .018, -.012, H), (W + .018, .012, H + .018)), ((-W - .018, -.012, -H), (-W, .012, H)), ((W, -.012, -H), (W + .018, .012, H))): g.box(a, b)
-F_ = g.make('frame', fr, False); md = F_.modifiers.new('b', 'BEVEL'); md.width = .004; md.segments = 2; ph = mesh('photo', [(-W, -.002, -H), (W, -.002, -H), (W, -.002, H), (-W, -.002, H)], [(0, 1, 2, 3)], picture('ph', 'photo_ramesh.jpg', .35), False, uv=[(0, 0), (1, 0), (1, 1), (0, 1)]); bk = box((-W, .002, -H), (W, .008, H), wood, 0)
+F_ = g.make('frame', fr, False); md = F_.modifiers.new('b', 'BEVEL'); md.width = .004; md.segments = 2; ph = mesh('photo', [(-W, -.002, -H), (W, -.002, -H), (W, -.002, H), (-W, -.002, H)], [(0, 1, 2, 3)], picture('ph', 'photo_ramesh.jpg', .35), False, uv=[(.108, .211), (.892, .211), (.892, .779), (.108, .779)]); bk = box((-W, .002, -H), (W, .008, H), wood, 0)
 g = Bag(); mg = [mat('mari1', '#f08a12', '#ffb02a', 60, .8), mat('mari2', '#f6c21c', '#ffe05a', 60, .8)]
 for i in range(35):
     k = .5 - .5 * math.cos(math.pi * i / 34); x = lerp(-W - .012, W + .012, k); z = H + .012 - .283 * math.sin(math.pi * k) ** .42; c = V((x, -.024, z)); 
