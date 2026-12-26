@@ -1,0 +1,29 @@
+name: words
+run-name: "word times ${{ inputs.story }}"
+# When is every word spoken? Whisper on a GitHub machine: words_raw.json, words.json (snapped to the pauses) and heard.txt (what it hears without knowing the script).
+on:
+  workflow_dispatch:
+    inputs:
+      story: {description: "folder in code/public (voice.wav) and code/data (script.txt)", required: true}
+permissions: {contents: read}
+jobs:
+  words:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: {V: "${{ inputs.story }}", PYTHONIOENCODING: utf-8}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          [[ "$V" =~ ^[a-z0-9_]+$ ]]; (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null & pip install -q faster-whisper numpy; wait
+          python -c "from faster_whisper import WhisperModel as M; M('small', device='cpu', compute_type='int8'); M('medium', device='cpu', compute_type='int8')"
+          mkdir -p out; W=code/public/$V/voice.wav; S=code/data/$V/script.txt
+          python code/tools/words_hi.py $W $S out/words_raw.json; cp out/words_raw.json out/words.json; python code/tools/snap_words.py $W $S out/words.json | tail -30
+          python - "$W" <<'PY' | tee out/heard.txt
+          import sys
+          from faster_whisper import WhisperModel
+          for s in WhisperModel('medium', device='cpu', compute_type='int8', local_files_only=True).transcribe(sys.argv[1], language='hi', beam_size=5, temperature=0.0, condition_on_previous_text=False)[0]: print(f'{s.start:5.1f}-{s.end:5.1f} {s.text}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: words, path: out, retention-days: 14}
