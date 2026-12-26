@@ -110,7 +110,7 @@ if P.get('cut'):
     side = ax.cross(up).normalized(); mid = a.lerp(c, .50); vs, fs, nu, nv = [], [], 26, 10; R = random.Random(3)
     for i in range(nu + 1):
         for j in range(nv + 1):
-            u, v = i / nu * 2 - 1, j / nv * 2 - 1; wd = .0017 * max(.02, 1 - abs(u) ** 2.2) * (1 + .25 * math.sin(u * 17) + .2 * math.sin(u * 31))
+            u, v = i / nu * 2 - 1, j / nv * 2 - 1; wd = .0017 * max(.03, 1 - abs(u) ** 2) * (1 + .10 * math.sin(u * 13) + .07 * math.sin(u * 29))
             q = mid + ax * u * .0072 + side * (v * wd + .0012 * u); ok, loc, nor, _ = ev.ray_cast(q + up * .03, -up); assert ok, 'cut missed the finger'
             vs.append(tuple(loc + nor * (.00012 + .00045 * max(0, 1 - v * v) * max(0, 1 - u * u))))
     fs = [(i * (nv + 1) + j, i * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j) for i in range(nu) for j in range(nv)]

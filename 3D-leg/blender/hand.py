@@ -348,7 +348,7 @@ def build_patient():
     E.nt.links.new(mixc(st, '#b9cfe0', '#3f6b99'), b.inputs['Base Color']); bump(b, weave, .04)
     for o in p.meshes:
         if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
-        if 'pants' in o.name or o.name.split('.')[1] == 'cut': o.hide_render = True
+        if 'pants' in o.name or '.cut' in o.name: o.hide_render = True
     # sweat drops on forehead and cheek
     m, b = material('sweat', Roughness=.03, Transmission_Weight=.9, IOR=1.33); b.inputs['Base Color'].default_value = (.9, .97, 1, 1)
     dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(100); ev = p.body.evaluated_get(dg); inv = ev.matrix_world.inverted(); hd = p.w('head'); up = p.w('eye.R')
@@ -406,7 +406,7 @@ def build_cam():
     cam = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', cam); sc.collection.objects.link(o); sc.camera = o
     cam.sensor_fit = 'VERTICAL'; cam.angle = math.radians(40); cam.clip_start = .2; cam.clip_end = 900
     cam.dof.use_dof = True
-    fill = bpy.data.lights.new('fill', 'AREA'); fo = bpy.data.objects.new('fill', fill); sc.collection.objects.link(fo); fill.color = (1, .97, .93)
+    fill = bpy.data.lights.new('fill', 'AREA'); fo = bpy.data.objects.new('fill', fill); sc.collection.objects.link(fo); fill.color = (1, .97, .93); fo.visible_camera = False
     for f in range(A - 1, B + 2):
         look, pos, dist = cam_at(f / 30); q = (look - pos).to_track_quat('-Z', 'Y')
         o.location = pos; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q

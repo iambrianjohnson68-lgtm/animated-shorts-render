@@ -11,7 +11,7 @@ fr = sorted(glob.glob(f'{src}/*.jpg'))
 run = lambda *a: subprocess.run(a, check=True)
 
 step = max(1, len(fr) // 40)
-run('montage', *sum((['-label', Path(f).stem, f] for f in fr[::step]), []), '-geometry', '270x480+3+3' if len(fr) <= 12 else '180x320+2+2',
+run('montage', *sum((['-label', Path(f).stem, f] for f in fr[::step][:60]), []), '-geometry', '270x480+3+3' if len(fr) <= 12 else '180x320+2+2',
     '-tile', '6x' if len(fr) <= 12 else '10x', '-quality', '92', f'{out}/sheet.jpg')
 if len(fr) <= 24:
     for f in fr:

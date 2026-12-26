@@ -112,9 +112,9 @@
         "Roughness": 0.9,
         "size": 2048,
         "hue": [
-          0.105,
-          0.95,
-          1.05
+          0.085,
+          1.0,
+          1.1
         ]
       },
       "toigo_wool_pants": {
@@ -130,7 +130,8 @@
     },
     "cut": true,
     "shrink": {
-      "toigo_wool_pants": -0.012
+      "toigo_wool_pants": -0.001,
+      "toigo_fisherman_sweater": 0.013
     }
   }
 }

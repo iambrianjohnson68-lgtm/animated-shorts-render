@@ -71,7 +71,7 @@ class Bag:
     def rose(s, p, axis, r, m=3):
         z = axis.normalized(); x = z.cross(Vector((.2, .9, .1))).normalized(); y = z.cross(x); L = 26
         for k in range(L):
-            t = k / (L - 1); an = k * 2.399; ro = r * (.16 + .84 * t); open_ = .15 + 1.0 * t ** 1.5; ce = x * math.cos(an) + y * math.sin(an); si = z.cross(ce); W, H, vs, fs, g = r * (.42 + .75 * t), r * (1.05 - .25 * t), [], [], 6
+            t = k / (L - 1); an = k * 2.399; ro = r * (.14 + .70 * t); open_ = .10 + .62 * t ** 1.7; ce = x * math.cos(an) + y * math.sin(an); si = z.cross(ce); W, H, vs, fs, g = r * (.42 + .75 * t), r * (1.05 - .25 * t), [], [], 6
             for i in range(g + 1):
                 for j in range(g + 1):
                     u, v = i / g * 2 - 1, j / g; w = W * (1 - .30 * (1 - v) ** 1.2 * 1.6) * (1 - .22 * max(0, v - .6) * abs(u) * 2.5); bend = open_ * v; out = ro * (.35 + .65 * v ** .7) * (1 - .30 * u * u) + H * math.sin(bend) * .55 + (.10 * r * max(0, v - .75) * 4 * t)
@@ -91,7 +91,11 @@ def pose(k):
     p.reset()
     if k == 0:
         p.turn('spine03', (0, 0, 1), -9); p.turn('spine01', (1, 0, 0), 7)
-        p.reach('R', THORN + Vector((.125, .125, -.045)), (-.75, .35, -1)); p.hand('R', (-.80, -.62, .20), (.35, -.45, -.80)); p.curl('R', (16, 34, 38, 40), 14)
+        off = Vector((.125, .125, -.045))
+        for _ in range(5):
+            for n in ('upperarm01.R', 'lowerarm01.R', 'wrist.R', *[f'finger{a}-{b}.R' for a in (1, 2, 3, 4, 5) for b in (1, 2, 3)]): p.pb[n].matrix_basis = Matrix()
+            bpy.context.view_layer.update(); p.reach('R', THORN + off, (-.75, .35, -1)); p.hand('R', (-.80, -.62, .20), (.35, -.45, -.80)); p.curl('R', (12, 34, 38, 40), 14)
+            at = p.w('finger2-2.R').lerp(p.w('finger2-3.R', True), .5); off += (THORN + Vector((.012, .004, 0)) - at)
         p.turn('neck01', (0, 0, 1), -10); p.turn('head', (0, 0, 1), -16); p.turn('head', (1, 0, 0), 15); p.turn('head', (0, 1, 0), 7)
     elif k == 1:
         p.turn('spine03', (0, 0, 1), 8); p.turn('spine01', (1, 0, 0), -5)
@@ -199,11 +203,11 @@ for tx, ty, h in ((4.8, 9.5, 5.2), (-8.4, 11, 5.8), (7.6, 13, 6.2)):
     mesh('tree', g.v, g.f, [bark2, crown], mi=g.m)
 w = bpy.data.worlds.new('sky'); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; tc, sp, rp = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeSeparateXYZ'), N.new('ShaderNodeValToRGB')
 L.new(tc.outputs['Generated'], sp.inputs[0]); L.new(sp.outputs[2], rp.inputs[0]); e = rp.color_ramp.elements; e[0].position, e[0].color, e[1].position, e[1].color = 0, rgb('#dff3ff'), .32, rgb('#2bb4f7'); x = e.new(.10); x.color = rgb('#8ed8fb'); L.new(rp.outputs[0], N['Background'].inputs[0]); N['Background'].inputs[1].default_value = .85
-sun = bpy.data.lights.new('sun', 'SUN'); so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so); sun.energy = 3.4; sun.angle = math.radians(1.2); sun.color = (1, .94, .82); so.rotation_euler = Vector((.62, .75, -.95)).to_track_quat('-Z', 'Y').to_euler()
+sun = bpy.data.lights.new('sun', 'SUN'); so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so); sun.energy = 4.0; sun.angle = math.radians(1.2); sun.color = (1, .94, .82); so.rotation_euler = Vector((-.55, .85, -.90)).to_track_quat('-Z', 'Y').to_euler()
 
 # ---------- camera: his face and hand -> dive to the cut -> roll until the finger points left like on the bed
 cam = bpy.data.cameras.new('cam'); co = bpy.data.objects.new('cam', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.angle = math.radians(40); cam.clip_start = .01; cam.clip_end = 300; cam.dof.use_dof = True
-fill = bpy.data.lights.new('fill', 'AREA'); fo = bpy.data.objects.new('fill', fill); sc.collection.objects.link(fo); fill.color = (.95, .97, 1)
+fill = bpy.data.lights.new('fill', 'AREA'); fo = bpy.data.objects.new('fill', fill); sc.collection.objects.link(fo); fill.color = (.95, .97, 1); fo.visible_camera = False
 look0, look1 = Vector((-.175, -.24, 1.50)), Vector((-.085, -.22, 1.525))
 for f in range(A, B + 1):
     t = f / 30; q, n = DORS[f]; axis, across = TIP[f][1], TIP[f][2]
@@ -216,8 +220,8 @@ for f in range(A, B + 1):
     M = Matrix((rt, up, -fw)).transposed().to_quaternion(); co.rotation_mode = 'QUATERNION'
     if f > A and M.dot(prev) < 0: M = -M
     prev = M.copy(); pos = pos - up * wd * 16 / 9 * (.02 + .045 * k); co.location = pos; co.rotation_quaternion = M; co.keyframe_insert('location', frame=f); co.keyframe_insert('rotation_quaternion', frame=f)
-    cam.dof.focus_distance = dist; cam.dof.aperture_fstop = 5.6 if k < .01 else 5.6 + 6 * k; cam.dof.keyframe_insert('focus_distance', frame=f); cam.dof.keyframe_insert('aperture_fstop', frame=f)
-    fo.location = pos + rt * dist * .35 + up * dist * .2; fo.rotation_mode = 'QUATERNION'; fo.rotation_quaternion = M; fill.size = dist * .5; fill.energy = 5.5 * dist * dist
+    cam.dof.focus_distance = dist; cam.dof.aperture_fstop = 5.6 - 3.4 * k; cam.dof.keyframe_insert('focus_distance', frame=f); cam.dof.keyframe_insert('aperture_fstop', frame=f)
+    fo.location = pos + rt * dist * .35 + up * dist * .2; fo.rotation_mode = 'QUATERNION'; fo.rotation_quaternion = M; fill.size = dist * .5; fill.energy = (5.5 + 5 * k) * dist * dist
     for z in ('location', 'rotation_quaternion'): fo.keyframe_insert(z, frame=f)
     fill.keyframe_insert('size', frame=f); fill.keyframe_insert('energy', frame=f)
     if f in (0, 30, 60, 80): print('BUILD cam', f, 'width %.3f' % wd, 'roll %.0f' % math.degrees(an), 'finger', tuple(round(v, 2) for v in axis), 'cut', tuple(round(v, 3) for v in q), 'facing', tuple(round(v, 2) for v in n))
