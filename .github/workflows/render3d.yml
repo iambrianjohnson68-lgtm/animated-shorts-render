@@ -1,0 +1,68 @@
+name: render3d
+run-name: "3D ${{ inputs.shot }} ${{ inputs.frames }} (${{ inputs.pct }}%)"
+# 3D-leg: builds the scene from script and renders it with Blender Cycles on several machines.
+on:
+  workflow_dispatch:
+    inputs:
+      shot: {description: "script in 3D-leg/blender without .py", default: "hand"}
+      frames: {description: "range (121-298) or list (121,180,230)", default: "125,185,215,240,262,292"}
+      shards: {description: "parallel machines (1-20)", default: "6"}
+      pct: {description: "size in percent of 1080x1920", default: "50"}
+      samples: {description: "Cycles samples", default: "32"}
+permissions: {contents: read}
+env: {BLENDER: blender-5.3.1-linux-x64, BLENDER_SHA: 32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: {m: "${{ steps.p.outputs.m }}"}
+    steps:
+      - id: p
+        env: {F: "${{ inputs.frames }}", N: "${{ inputs.shards }}", S: "${{ inputs.shot }}"}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          s, n = os.environ['F'], max(1, min(20, int(os.environ['N'])))
+          assert re.fullmatch(r'\d+(-\d+)?(,\d+(-\d+)?)*', s) and re.fullmatch(r'\w+', os.environ['S'])
+          fr = [f for p in s.split(',') for f in range(int(p.split('-')[0]), int(p.split('-')[-1]) + 1)]
+          # deal the frames out like cards: every machine gets easy and heavy ones
+          print('m=' + json.dumps([','.join(map(str, fr[i::n])) for i in range(min(n, len(fr)))]))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {f: "${{ fromJSON(needs.plan.outputs.m) }}"}}
+    env: {F: "${{ matrix.f }}", SHOT: "${{ inputs.shot }}", PCT: "${{ inputs.pct }}", SPP: "${{ inputs.samples }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: ~/blender.tar.xz, key: "${{ env.BLENDER }}"}
+      - name: Blender and system libraries
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1) > /tmp/apt.log 2>&1 &
+          [ -f ~/blender.tar.xz ] || curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o ~/blender.tar.xz "https://download.blender.org/release/Blender5.3/$BLENDER.tar.xz"
+          echo "$BLENDER_SHA  $HOME/blender.tar.xz" | sha256sum -c -
+          mkdir -p ~/b && tar -xf ~/blender.tar.xz -C ~/b --strip-components=1
+          wait
+      - name: render
+        run: |
+          ~/b/blender -b --factory-startup --python-exit-code 1 -P "3D-leg/blender/$SHOT.py" -- render "$F" "$PCT" "$SPP" "$PWD/frames" 2>&1 | tee /tmp/r.log | grep -aE "^FRAME|^BUILD|Error|Traceback|line [0-9]+" || true
+          test "$(ls frames | wc -l)" -eq "$(echo "$F" | tr ',' '\n' | wc -l)" || { tail -40 /tmp/r.log; exit 1; }
+      - id: n
+        run: echo "n=${F%%,*}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: {name: "f3d-${{ steps.n.outputs.n }}", path: frames, retention-days: 3, compression-level: 0}
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: {F: "${{ inputs.frames }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "f3d-*", path: frames, merge-multiple: true}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core imagemagick
+      - run: python3 3D-leg/tools/join3d.py frames "$F" out
+      - uses: actions/upload-artifact@v4
+        with: {name: out3d, path: out, retention-days: 14}
