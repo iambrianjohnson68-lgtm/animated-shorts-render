@@ -348,7 +348,7 @@ def build_patient():
         for e in ('eye.L', 'eye.R'): p.pb[e].rotation_quaternion = (1, 0, 0, 0)
         bpy.context.view_layer.update(); p.gaze(cam_at(56.8 if TENT else 3.35)[1] + Vector((3 * math.sin(t * 2.7), -34 if TENT else 0, -6 if TENT else 2)))
         for n in (*base, 'eye.L', 'eye.R'): p.pb[n].keyframe_insert('rotation_quaternion', frame=f)
-        b = .20 + .5 * max(0, math.sin(t * 3.1)) ** 6
+        b = .97 if TENT else .20 + .5 * max(0, math.sin(t * 3.1)) ** 6
         p.face({**SICK, 'eyeBlink': b, 'jawOpen': .20 + .07 * math.sin(t * 19), 'mouthStretch': .3 + .15 * math.sin(t * 23)}, f)
     p.knob('fever', 1); p.knob('pale', .55); p.quiet(False)
     nt['Principled BSDF'].inputs['Roughness'].default_value = .37; nt['Principled BSDF'].inputs['Coat Weight'].default_value = .12      # sweat

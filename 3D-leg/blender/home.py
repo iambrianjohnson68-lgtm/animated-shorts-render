@@ -15,5 +15,5 @@ act(s, [S0, S1], [(59.9, 0), (60.35, 0), (60.95, 1), (62, 1)], lambda p, t: p.ga
 for f in frames_(): t = f / 30; c.rig.location.z = .10 * abs(math.sin((t - 60) * 6.2)); c.rig.keyframe_insert('location', frame=f); k = 1 - ss(59.9, 60.9, t); s.rig.location.x = -.40 - .5 * k; s.rig.keyframe_insert('location', frame=f); w.rig.location.x = .34 + .4 * k; w.rig.keyframe_insert('location', frame=f)
 faces(s, [(59.9, SMILE), (60.8, JOY), (62, JOY)], (61.3,)); faces(w, [(59.9, JOY), (62, JOY)]); faces(c, [(59.9, JOY), (62, JOY)])
 sun((-.5, .85, -.95), 3.8, (1, .94, .82), 1.5); sky()
-camera([(59.9, (0, 0, 1.22), 2.0, 5, -10, 'hold'), (60.3, (0, 0, 1.22), 1.95, 5, -7, 'move'), (61.05, (-.02, -.05, 1.30), 1.32, 4, 2, 'hold'), (62, (-.02, -.05, 1.30), 1.22, 4, 6, 'hold')], lift=.08)
+camera([(59.9, (0, 0, .98), 2.0, 6, -10, 'hold'), (60.3, (0, 0, .98), 1.95, 6, -7, 'move'), (61.05, (-.02, -.05, 1.07), 1.36, 5, 2, 'hold'), (62, (-.02, -.05, 1.09), 1.26, 4, 6, 'hold')], lift=.08)
 done()

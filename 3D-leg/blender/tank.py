@@ -3,7 +3,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 init(1045, 1301)
 GROW = (37.05, 38.65); AIR = 36.15; WEAK = lambda t: ss(41.65, 42.7, t)
-brick = photo('brick', 'rough_plaster_brick_02', 2.4, .9, '#d98a6a', .012); conc = mat('conc', '#b9b4a8', '#cfcabd', 1.4, .45, bmp=.002); steel = mat('steel', '#b9c3c8', '#d9e0e3', 3, .32, (1, 1, 18), .0008, Metallic=.85); brass = mat('brass', '#d8a53c', rough=.26, Metallic=.9); blue = mat('blue', '#2f7fd0', rough=.35, Coat_Weight=.5); red = mat('red', '#d02018', rough=.35, Coat_Weight=.4); iron = mat('iron', '#30363a', rough=.5, Metallic=.5)
+brick = photo('brick', 'rough_plaster_brick_02', 2.4, .9, '#f0b090', .012, gain=2.4); conc = mat('conc', '#b9b4a8', '#cfcabd', 1.4, .45, bmp=.002); steel = mat('steel', '#b9c3c8', '#d9e0e3', 3, .32, (1, 1, 18), .0008, Metallic=.85); brass = mat('brass', '#d8a53c', rough=.26, Metallic=.9); blue = mat('blue', '#2f7fd0', rough=.35, Coat_Weight=.5); red = mat('red', '#d02018', rough=.35, Coat_Weight=.4); iron = mat('iron', '#30363a', rough=.5, Metallic=.5)
 box((-9, 4.2, 0), (9, 4.4, 7), brick, 0); box((-9, -8, -.1), (9, 4.4, 0), conc, 0)
 m, b = raw('pane', Roughness=.2); x, y, z = xyz(); E.nt.links.new(mixc(z.step(3.1, 5.2), '#e9f7d8', '#8fd4f6'), b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.15; b.inputs['Base Color'].default_value = (0, 0, 0, 1); fr = mat('frame', '#2c5a4a', rough=.5)
 for i in range(-3, 4): box((i * 2.5 - .75, 4.12, 3.0), (i * 2.5 + .75, 4.2, 5.4), fr, .01); [box((i * 2.5 - .68 + c * .47, 4.08, 3.08 + r_ * .78), (i * 2.5 - .68 + c * .47 + .42, 4.13, 3.08 + r_ * .78 + .72), m, 0) for c in range(3) for r_ in range(3)]

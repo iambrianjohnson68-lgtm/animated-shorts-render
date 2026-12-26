@@ -2,7 +2,7 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 init(1294, 1373)
-wall = photo('wall', 'blue_plaster_weathered', 2.2, .85, '#d9efe4'); wood = photo('wood', 'weathered_planks', 1.1, .5, '#b9834f'); box((-3, 1.4, -1), (3, 1.5, 3), wall, 0); box((-1.6, -.75, -.06), (1.6, .75, 0), wood, .01)
+wall = photo('wall', 'blue_plaster_weathered', 2.2, .85, '#d9efe4'); wood = photo('wood', 'weathered_planks', 1.1, .5, '#b9834f'); box((-3, 1.4, -1), (3, 1.5, 3), wall, 0); box((-1.9, -2.2, -.06), (1.9, .75, 0), wood, .01)
 dark = photo('dark', 'weathered_planks', .9, .6, '#7a4a2a'); [box((-1.5, 1.15, z), (1.5, 1.4, z + .03), dark, .004) for z in (.62, 1.05)]; bk = [mat(f'bk{i}', c, rough=.7) for i, c in enumerate(('#8a2a22', '#2c5a7a', '#c08a2e', '#3f6f45', '#5c3a6a'))]; g = Bag()
 for z in (.65, 1.08):
     x = -1.45
