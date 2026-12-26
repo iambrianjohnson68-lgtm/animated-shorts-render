@@ -1,8 +1,8 @@
-"""3D-leg, penicillin 0.0-9.9 s = garden.py (frames 0-86) + hand.py (74-298), dissolved on the finger over frames 76-86.
+"""3D-leg, penicillin 0.0-9.9 s = garden.py (frames 0-86) + hand.py (66-298), dissolved on the finger over frames 68-78.
     blender -b --factory-startup -P opening.py -- render 0,80,120 50 32 <outdir>"""
 import os, subprocess, sys, tempfile
 import bpy, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); A = sys.argv[sys.argv.index('--') + 1:]; D0, D1 = 75, 87
+HERE = os.path.dirname(os.path.abspath(__file__)); A = sys.argv[sys.argv.index('--') + 1:]; D0, D1 = 67, 79
 if A[0] == 'render':
     fr, out = [int(x) for x in A[1].split(',')], os.path.abspath(A[4]); os.makedirs(out, exist_ok=True); tmp = tempfile.mkdtemp()
     jobs = (('garden', [f for f in fr if f < D1]), ('hand', [f for f in fr if f > D0]))

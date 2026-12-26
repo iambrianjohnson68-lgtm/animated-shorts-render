@@ -192,6 +192,13 @@ box(-6.5, 3.2, 8.4, 13, 0, 3.4, wall)
 for x in (-5.2, -2.6, 1.4): box(x - .62, x + .62, 8.33, 8.42, 1.0, 2.5, trim); box(x - .5, x + .5, 8.30, 8.36, 1.1, 2.4, glass); [box(x - .5 + k * .25 - .02, x - .5 + k * .25 + .02, 8.26, 8.31, 1.1, 2.4, door) for k in range(5)]
 box(-1.3, .1, 8.33, 8.42, 0, 2.5, trim); box(-1.15, -.05, 8.28, 8.36, 0, 2.35, door)
 mesh('roof', [(-7.1, 7.6, 3.25), (3.8, 7.6, 3.25), (3.8, 10.7, 4.9), (-7.1, 10.7, 4.9), (-7.1, 7.6, 3.4), (3.8, 7.6, 3.4)], [(4, 5, 2, 3), (0, 1, 5, 4)], tile, False)
+g = Bag(); up_ = Vector((0, 3.1, 1.5)).normalized(); no_ = Vector((0, -1.5, 3.1)).normalized()      # rows of clay tiles
+for c in range(46):
+    for r_ in range(13):
+        o_ = Vector((-7.0 + c * .235, 7.6, 3.4)) + up_ * (r_ * .262) + Vector((R.gauss(0, .008), 0, 0)); vs = []
+        for a_, l_, z_ in ((0, 0, .035), (1, .30, .0)): vs += [o_ + up_ * l_ + Vector((math.cos(k_ / 6 * math.pi) * .118, 0, 0)) + no_ * (math.sin(k_ / 6 * math.pi) * .075 + z_) for k_ in range(7)]
+        g.add(vs, [(k_, k_ + 7, k_ + 8, k_ + 1) for k_ in range(6)], 0 if R.random() < .7 else 1)
+mesh('tiles', g.v, g.f, [tile, mat('tile2', '#8f3c24', '#b9583a', 3, .85)], mi=g.m)
 vs, fs = [], []
 for i in range(121):
     x = -60 + i; h = 2.2 + 3.2 * (noise.noise(Vector((x * .07, 1, 0))) + .5) + noise.noise(Vector((x * .3, 5, 0))) * .7; vs += [(x, 55, -1), (x, 55, max(.8, h))]
@@ -211,7 +218,7 @@ fill = bpy.data.lights.new('fill', 'AREA'); fo = bpy.data.objects.new('fill', fi
 look0, look1 = Vector((-.175, -.24, 1.50)), Vector((-.085, -.22, 1.525))
 for f in range(A, B + 1):
     t = f / 30; q, n = DORS[f]; axis, across = TIP[f][1], TIP[f][2]
-    k = ss(1.12, 1.92, t); wide = .56 - .06 * min(1, t / 1.1); close = .082 - .008 * max(0, min(1, (t - 1.9) / .9)); wd = math.exp(math.log(wide) * (1 - k) + math.log(close) * k); kk = (wide - wd) / (wide - close)
+    k = ss(1.12, 1.92, t); wide = .52 - .05 * min(1, t / 1.1); close = .082 - .008 * max(0, min(1, (t - 1.9) / .9)); wd = math.exp(math.log(wide) * (1 - k) + math.log(close) * k); kk = (wide - wd) / (wide - close)
     lk = look0.lerp(look1, ss(.1, .9, t)).lerp(q, kk) if k < 1 else q
     d0 = Vector((math.sin(math.radians(-7 + 9 * t)), -1, .04)).normalized(); d1 = (n + Vector((0, 0, .12)) - axis * .05).normalized(); d = d0.lerp(d1, ss(1.12, 1.92, t)).normalized(); dist = wd * 16 / 9 / 2 / math.tan(math.radians(20)); pos = lk + d * dist
     fw = -d; up0 = Vector((0, 0, 1)); want = -(across - fw * across.dot(fw)).normalized(); want = want if want.dot(axis.cross(fw)) * 0 == 0 else want
@@ -221,7 +228,7 @@ for f in range(A, B + 1):
     if f > A and M.dot(prev) < 0: M = -M
     prev = M.copy(); pos = pos - up * wd * 16 / 9 * (.02 + .045 * k); co.location = pos; co.rotation_quaternion = M; co.keyframe_insert('location', frame=f); co.keyframe_insert('rotation_quaternion', frame=f)
     cam.dof.focus_distance = dist; cam.dof.aperture_fstop = 5.6 - 3.4 * k; cam.dof.keyframe_insert('focus_distance', frame=f); cam.dof.keyframe_insert('aperture_fstop', frame=f)
-    fo.location = pos + rt * dist * .35 + up * dist * .2; fo.rotation_mode = 'QUATERNION'; fo.rotation_quaternion = M; fill.size = dist * .5; fill.energy = (5.5 + 5 * k) * dist * dist
+    fo.location = pos + rt * dist * .35 + up * dist * .2; fo.rotation_mode = 'QUATERNION'; fo.rotation_quaternion = M; fill.size = dist * .5; fill.energy = (5.5 + 13 * k) * dist * dist
     for z in ('location', 'rotation_quaternion'): fo.keyframe_insert(z, frame=f)
     fill.keyframe_insert('size', frame=f); fill.keyframe_insert('energy', frame=f)
     if f in (0, 30, 60, 80): print('BUILD cam', f, 'width %.3f' % wd, 'roll %.0f' % math.degrees(an), 'finger', tuple(round(v, 2) for v in axis), 'cut', tuple(round(v, 3) for v in q), 'facing', tuple(round(v, 2) for v in n))

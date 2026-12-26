@@ -1,4 +1,4 @@
-"""3D-leg, penicillin, the hospital bed (frames 74-298): Ramesh ill (voice 2.5-4.0 s), then shot "germ" (4.0-9.9 s): small cut on the finger, x-ray oval, germs get in, infection runs up the arm.
+"""3D-leg, penicillin, the hospital bed (frames 66-298): Ramesh ill (voice 2.5-4.0 s), then shot "germ" (4.0-9.9 s): small cut on the finger, x-ray oval, germs get in, infection runs up the arm.
     blender -b --factory-startup -P hand.py -- build                                   (geometry only, no render)
     blender -b --factory-startup -P hand.py -- render 125,215 50 32 <outdir>
 Units are centimetres. The index finger lies along +X with its tip at x = 0; the x-ray side faces the camera."""
@@ -9,7 +9,7 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 R = random.Random(11)
-A, B = 74, 298
+A, B = 66, 298
 EL = math.radians(35); C, S = math.cos(EL), math.sin(EL)          # x-ray axis: 35 degrees above the sheet
 CX = 2.95                                                         # middle of the oval
 UV = lambda x, u, v: Vector((x, -u * C + v * S, u * S + v * C + .06))   # u = towards the camera, v = up in the picture
@@ -308,7 +308,7 @@ def build_set():
     link(me, 'sheet', m)
     m, b = material('sleeve', Roughness=.8); x, y, z = xyz()
     st = E.op('LESS_THAN', E.op('PINGPONG', x, .8), .17); weave = noise_tex(1.0, 2, (30, 6, 6))
-    E.nt.links.new(mixc(st, '#b9cfe0', '#3f6b99'), b.inputs['Base Color']); bump(b, weave, .04)
+    E.nt.links.new(mixc(st, '#9db6c8', '#35608f'), b.inputs['Base Color']); bump(b, weave, .04)
     link(tube([(20.2, 2.9, .55, 3.25), (20.6, 2.9, .55, 3.4), (21.6, 2.9, .6, 3.25), (23, 3, .65, 3.5), (25, 3, .7, 3.45), (28, 3.1, .8, 3.9), (36, 3.2, 1.6, 4.5), (45, 3.4, 2.4, 5.2), (54, 3.2, 4, 6.0), (63, 2.6, 6, 6.8), (72, 1.6, 7.5, 7.4)], 72, .2, .84, caps=False, wob=.16), 'sleeve', m)
     m, b = material('iron', Metallic=.85, Roughness=.3); b.inputs['Base Color'].default_value = rgb('#c3ccd2')
     link(tube([(-60, 41, 14, 1.0), (0, 41, 14, 1.0), (190, 41, 14, 1.0)], 24, 3), 'rail', m); link(tube([(-60, 41, 34, 1.3), (0, 41, 34, 1.3), (190, 41, 34, 1.3)], 24, 3), 'rail2', m)
@@ -341,16 +341,16 @@ def build_patient():
         p.face({**SICK, 'eyeBlink': b, 'jawOpen': .20 + .07 * math.sin(t * 19), 'mouthStretch': .3 + .15 * math.sin(t * 23)}, f)
     for e in ('eye.L', 'eye.R'): p.turn(e, (1, 0, 0), -4)
     p.knob('fever', 1); p.knob('pale', .55); p.quiet(False)
-    nt['Principled BSDF'].inputs['Roughness'].default_value = .30; nt['Principled BSDF'].inputs['Coat Weight'].default_value = .25      # sweat
+    nt['Principled BSDF'].inputs['Roughness'].default_value = .37; nt['Principled BSDF'].inputs['Coat Weight'].default_value = .12      # sweat
     print('BUILD head', p.w('head'), 'eye', p.w('eye.R'), 'shoulder', p.w('upperarm01.R'), 'elbow', p.w('lowerarm01.R'))
     # striped hospital pyjama instead of the sweater
     m, b = material('pyjama', Roughness=.8); x, y, z = xyz(); st = E.op('LESS_THAN', E.op('PINGPONG', x, .012), .0026); weave = noise_tex(900, 2)
-    E.nt.links.new(mixc(st, '#b9cfe0', '#3f6b99'), b.inputs['Base Color']); bump(b, weave, .04)
+    E.nt.links.new(mixc(st, '#9db6c8', '#35608f'), b.inputs['Base Color']); bump(b, weave, .04)
     for o in p.meshes:
         if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
         if 'pants' in o.name or '.cut' in o.name: o.hide_render = True
     # sweat drops on forehead and cheek
-    m, b = material('sweat', Roughness=.03, Transmission_Weight=.9, IOR=1.33); b.inputs['Base Color'].default_value = (.9, .97, 1, 1)
+    m, b = material('sweat', Roughness=.04, Alpha=.22, Coat_Weight=1.0); b.inputs['Base Color'].default_value = (1, 1, 1, 1); b.inputs['Specular IOR Level'].default_value = 1.0
     dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(100); ev = p.body.evaluated_get(dg); inv = ev.matrix_world.inverted(); hd = p.w('head'); up = p.w('eye.R')
     out = (Vector((-.35, -.35, 1))).normalized(); n = 0
     for k in range(400):
@@ -359,8 +359,8 @@ def build_patient():
         if not ok: continue
         w = ev.matrix_world @ loc
         if (w - up).length < 2.6: continue
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=R.uniform(.10, .24), location=w); d = bpy.context.object; d.data.materials.append(m); bpy.ops.object.shade_smooth()
-        d.parent = g; d.parent_type = 'BONE'; d.parent_bone = 'head'; bpy.context.view_layer.update(); d.matrix_world = Matrix.Translation(w); n += 1
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=R.uniform(.09, .20), location=w); d = bpy.context.object; d.data.materials.append(m); bpy.ops.object.shade_smooth()
+        d.parent = g; d.parent_type = 'BONE'; d.parent_bone = 'head'; bpy.context.view_layer.update(); d.matrix_world = Matrix.Translation(w) @ out.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1.25, .5, 1)); d.visible_shadow = False; n += 1
         if n >= 26: break
     # pillow
     vs, fs, k = [], [], 48
@@ -371,23 +371,23 @@ def build_patient():
             dent = math.exp(-((q.x + 1) / 11) ** 2 - ((q.y - 0) / 12) ** 2) * 5.0 if q.z > 0 else 0
             vs.append((PX + q.x, 23 + q.y, 4.6 + q.z - dent + noise.noise(q * .11) * 1.2 + noise.noise(q * .3) * .4))
     fs = [(i * 2 * k + j, (i + 1) * 2 * k + j, (i + 1) * 2 * k + (j + 1) % (2 * k), i * 2 * k + (j + 1) % (2 * k)) for i in range(k) for j in range(2 * k)]
-    me = bpy.data.meshes.new('pillow'); me.from_pydata(vs, [], fs); m, b = material('pillow', Roughness=.85); b.inputs['Base Color'].default_value = rgb('#dfe5e6'); bump(b, noise_tex(1.0, 2, (9, 3, 3)), .03); link(me, 'pillow', m)
+    me = bpy.data.meshes.new('pillow'); me.from_pydata(vs, [], fs); m, b = material('pillow', Roughness=.85); b.inputs['Base Color'].default_value = rgb('#bcc7cc'); bump(b, noise_tex(1.0, 2, (9, 3, 3)), .03); link(me, 'pillow', m)
     # red wool blanket over him, folded back at the chest
     vs, nx, ny = [], 150, 220
     for i in range(nx + 1):
         for j in range(ny + 1):
-            x, y = PX - 40 + i / nx * 92, -4 - j / ny * 180; q = (x - PX) / 25; hump = 22 * max(0, 1 - abs(q) ** 2.6) ** .62 if abs(q) < 1 else 0
+            x, y = PX - 40 + i / nx * 92, -21 - j / ny * 163; q = (x - PX) / 25; hump = 22 * max(0, 1 - abs(q) ** 2.6) ** .62 if abs(q) < 1 else 0
             legs = .74 + .26 * (1 / (1 + math.exp(-(y + 55) * .09))); fold = noise.noise(Vector((x * .07, y * .05, 9))) * 2.6 + noise.noise(Vector((x * .19, y * .11, 3))) * 1.1
-            edge = 1.6 * math.exp(-((y + 9) / 4.2) ** 2); vs.append((x, y, .5 + hump * legs + (fold + 1.4) * (.45 + .55 * min(1, hump / 8)) + edge))
+            edge = 1.8 * math.exp(-((y + 25) / 4.2) ** 2); vs.append((x, y, 2.6 + hump * legs + (fold + 1.4) * (.45 + .55 * min(1, hump / 8)) + edge))
     fs = [(i * (ny + 1) + j, (i + 1) * (ny + 1) + j, (i + 1) * (ny + 1) + j + 1, i * (ny + 1) + j + 1) for i in range(nx) for j in range(ny)]
     me = bpy.data.meshes.new('blanket'); me.from_pydata(vs, [], fs); m, b = material('blanket', Roughness=.95); b.inputs['Sheen Weight'].default_value = .5; x, y, z = xyz()
-    band = E.op('LESS_THAN', E.op('ABSOLUTE', y + 14), 2.2); wool = noise_tex(3.2, 6); E.nt.links.new(mixc(band, mixc(wool.step(.3, .7), '#8f1518', '#c22a26'), '#e8d9b8'), b.inputs['Base Color']); bump(b, wool, .22)
+    band = E.op('LESS_THAN', E.op('ABSOLUTE', y + 31), 2.2); wool = noise_tex(3.2, 6); E.nt.links.new(mixc(band, mixc(wool.step(.3, .7), '#8f1518', '#c22a26'), '#e8d9b8'), b.inputs['Base Color']); bump(b, wool, .22)
     o = link(me, 'blanket', m); md = o.modifiers.new('t', 'SOLIDIFY'); md.thickness = .7
 
 
 # ---------- camera and light
 KEYS = [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
-    (2.40, (3.0, .05, .1), 7.4, 34, 8), (2.80, (3.2, .1, .1), 8.4, 33, 10), (3.36, (82, 19, 12), 34.0, 40, 26), (3.66, (82, 19, 12), 32.0, 40, 24), (4.12, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
+    (2.20, (2.15, .05, .06), 4.3, 35, 4), (2.62, (2.25, .05, .06), 4.7, 35, 5), (3.08, (81, 18, 13), 32.0, 40, 26), (3.70, (81, 18, 13), 29.0, 40, 23), (4.16, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
     (7.95, (2.65, .05, -.2), 4.7, 35, -3), (8.85, (9.8, 1.0, -.8), 22.5, 34, 16), (9.95, (10.1, 1.0, -.8), 23.2, 35, 11)]
 
 
