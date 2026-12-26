@@ -238,7 +238,7 @@ def build_hand():
 
     # nails
     m, b = material('nail', Roughness=.22); b.inputs['Base Color'].default_value = rgb('#dfa58d'); b.inputs['Coat Weight'].default_value = .5
-    for tx, ty, tz, r in ((.62, 0, .03, .62), (-.45, 2, .1, .65), (.35, 4, .05, .61), (2.75, 5.88, -.06, .52)):
+    for tx, ty, tz, r in ((.62, 0, .03, .62), (-.45, 2, .1, .65), (.35, 4, .05, .61), (2.75, 5.88, -.06, .52), (6.66, -3.1, -.13, .66)):
         vs, fs, nu, nv = [], [], 14, 14
         for i in range(nu + 1):
             for j in range(nv + 1):
@@ -319,7 +319,7 @@ def build_set():
 # ---------- camera and light
 KEYS = [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
     (4.03, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
-    (7.95, (2.6, .05, -.2), 5.0, 35, -3), (8.85, (10.4, 1.2, -.8), 25.0, 34, 16), (9.95, (10.8, 1.2, -.8), 26.0, 35, 11)]
+    (7.95, (2.65, .05, -.2), 4.7, 35, -3), (8.85, (9.8, 1.0, -.8), 22.5, 34, 16), (9.95, (10.1, 1.0, -.8), 23.2, 35, 11)]
 
 
 def cam_at(t):
