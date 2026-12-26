@@ -363,6 +363,18 @@ def build_patient():
         bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=R.uniform(.09, .20), location=w); d = bpy.context.object; d.data.materials.append(m); bpy.ops.object.shade_smooth()
         d.parent = g; d.parent_type = 'BONE'; d.parent_bone = 'head'; bpy.context.view_layer.update(); d.matrix_world = Matrix.Translation(w) @ out.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1.25, .5, 1)); d.visible_shadow = False; n += 1
         if n >= 26: break
+    # a folded wet cloth on his forehead
+    sc.frame_set(100); ev = p.body.evaluated_get(bpy.context.evaluated_depsgraph_get()); inv = ev.matrix_world.inverted(); eL, eR = p.w('eye.L'), p.w('eye.R'); ac = (eL - eR).normalized(); hu = (p.w('head', True) - p.w('head')); hu = (hu - ac * hu.dot(ac)).normalized(); fw = hu.cross(ac); fw = fw if fw.dot(p.w('eye.L', True) - eL) > 0 else -fw
+    vs, nu, nv = [], 44, 18
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            u, v_ = i / nu * 2 - 1, j / nv * 2 - 1; an = u * 1.25; c0 = (eL + eR) / 2 + hu * (5.6 + v_ * 2.3 + .35 * math.sin(u * 5)) - fw * 7; dr = (fw * math.cos(an) + ac * math.sin(an)).normalized()
+            ok, loc, nor, _ = ev.ray_cast(inv @ (c0 + dr * 30), (inv.to_3x3() @ -dr).normalized()); q = ev.matrix_world @ loc if ok else c0 + dr * 8.5
+            vs.append(q + dr * (.28 + .22 * noise.noise(Vector((u * 5, v_ * 2.2, 2))) + .16 * (1 - v_ * v_)) + Vector((0, 0, -.5 * max(0, abs(u) - .85) * 4)))
+    fs = [(i * (nv + 1) + j, (i + 1) * (nv + 1) + j, (i + 1) * (nv + 1) + j + 1, i * (nv + 1) + j + 1) for i in range(nu) for j in range(nv)]
+    me = bpy.data.meshes.new('cloth'); me.from_pydata(vs, [], fs); m, b = material('cloth', Roughness=.62); x, y, z = xyz(); weave = noise_tex(1.0, 2, (16, 16, 5)); b.inputs['Base Color'].default_value = rgb('#dbe7ea'); bump(b, weave, .05)
+    o = link(me, 'cloth', m); md = o.modifiers.new('t', 'SOLIDIFY'); md.thickness = .55; md.offset = 1; md = o.modifiers.new('s', 'SUBSURF'); md.levels = 0; md.render_levels = 1
+    bpy.context.view_layer.update(); o.parent = g; o.parent_type = 'BONE'; o.parent_bone = 'head'; bpy.context.view_layer.update(); o.matrix_world = Matrix()
     # pillow
     vs, fs, k = [], [], 48
     for i in range(k + 1):
@@ -387,6 +399,7 @@ def build_patient():
 
 
 # ---------- camera and light
+UP_ = Vector((0, 0, 1))
 KEYS = [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
     (2.20, (2.15, .05, .06), 4.3, 35, 4), (2.62, (2.25, .05, .06), 4.7, 35, 5), (3.08, (81, 18, 13), 32.0, 40, 26), (3.70, (81, 18, 13), 29.0, 40, 23), (4.16, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
     (7.95, (2.65, .05, -.2), 4.7, 35, -3), (8.85, (9.8, 1.0, -.8), 22.5, 34, 16), (9.95, (10.1, 1.0, -.8), 23.2, 35, 11)]
@@ -400,7 +413,9 @@ def cam_at(t):
     kk = k if hold else (a[2] - w) / (a[2] - b[2])          # pan together with the zoom, so the target never leaves the picture
     look = Vector(a[1]).lerp(Vector(b[1]), kk); el, az = math.radians(mix(a[3], b[3])), math.radians(mix(a[4], b[4]))
     dist = w * 16 / 9 / 2 / math.tan(math.radians(20))
-    return look, look + Vector((-math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * dist, dist
+    d = Vector((-math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))); up = (UP_ - d * d.z).normalized(); lift = .10 - .06 * ss(2.62, 3.08, t) + .06 * ss(3.70, 4.16, t)
+    look = look - up * w * 16 / 9 * lift                             # the action sits above the subtitles
+    return look, look + d * dist, dist
 
 
 def build_cam():

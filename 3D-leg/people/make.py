@@ -98,6 +98,7 @@ for o in [body] + [q[0] for q in parts.values()]:
 
 for frag, d in P.get('shrink', {}).items():                         # push one garment under the other
     o = parts[frag][0]; md = o.modifiers.new('fit', 'DISPLACE'); md.strength = d; md.mid_level = 0
+    g_ = o.vertex_groups.new(name='fit'); [g_.add([v.index], max(0, min(1, (1.12 - v.co.z) / .10)) * (1 if abs(v.co.x) < .24 else 0), 'REPLACE') for v in o.data.vertices]; md.vertex_group = 'fit'
 for ob in [body] + [q[0] for q in parts.values()]:
     if ob.data.shape_keys:
         for kb in ob.data.shape_keys.key_blocks: kb.slider_max = 2

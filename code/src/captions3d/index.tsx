@@ -1,0 +1,37 @@
+// Transparent subtitle layer for the 3D films, laid over the Blender frames by 3D-leg/tools/compose3d.py. No three.js here, so it renders fast.
+//   VIDEO=11_penicillin npx remotion render src/captions3d/index.tsx Cap out/cap --sequence --image-format=png --frames=0-298 --scale=0.5
+import React from 'react';
+import {AbsoluteFill, Composition, continueRender, delayRender, registerRoot, useCurrentFrame} from 'remotion';
+import {WORDS, OLD_TOTAL} from '@story/timeline';
+import {ICONS} from './icons';
+import {LINES, Line} from './lines';
+import '../engine/render/fonts/deva.css';
+const LIME = '#d6fe50', cl = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const norm = (s: string) => s.replace(/[\s,।~"“”]/g, '').normalize('NFC');
+type W = {t: string; s: number; lime?: boolean}; type L = {top: W[]; key: W[]; bot: W[]; icon: string; right: boolean; s: number; e: number; ks: number};
+// give every written word the time of the spoken one, and stop if they differ
+let n = 0; const take = (txt: string): W[] => txt.split(' ').filter(Boolean).map((w) => { const v = WORDS[n++]; if (!v || norm(v[0]) !== norm(w)) throw new Error(`subtitle "${w}" but the voice says "${v?.[0]}" (word ${n})`); return {t: w.replace(/~/g, ''), s: v[1], lime: w.includes('~')}; });
+const TL: L[] = LINES['11_penicillin'].map((l: Line) => { const top = take(l[0]), key = take(l[1]), bot = take(l[2]), all = [...top, ...key, ...bot]; return {top, key, bot, icon: l[3], right: l[4] === 1, s: all[0].s, e: WORDS[n - 1][2], ks: key[0].s}; }).map((o, i, a) => ({...o, e: Math.min(o.e + 0.45, a[i + 1] ? a[i + 1].s - 0.02 : 1e9)}));
+const clusters = (s: string) => [...new (Intl as any).Segmenter('hi', {granularity: 'grapheme'}).segment(s)].length;
+// wipe in from below with a small rise; the lime word also punches up in size
+const wipe = (t: number, s: number, d = 0.2): React.CSSProperties => { const u = cl((t - s + 0.03) / d), q = 1 - (1 - u) ** 3, m = `linear-gradient(to top, #000 ${q * 135 - 35}%, transparent ${q * 135}%)`; return u >= 1 ? {} : {opacity: cl(u * 3), transform: `translateY(${(1 - q) * 0.28}em)`, WebkitMaskImage: m, maskImage: m}; };
+const punch = (t: number, s: number) => { const u = cl((t - s + 0.03) / 0.34); return 1 + 0.16 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u) + (u < 1 ? -0.18 * (1 - u) ** 3 : 0); };
+const PAD = '.32em .06em .22em', NEG = '-.32em -.06em -.22em';
+const Word: React.FC<{w: W; t: number; key_?: boolean}> = ({w, t, key_}) => { const lime = key_ || w.lime; return <span style={{display: 'inline-block', ...wipe(t, w.s, key_ ? 0.24 : 0.18)}}><span style={{display: 'inline-block', padding: PAD, margin: NEG, color: 'transparent', WebkitBackgroundClip: 'text', backgroundClip: 'text', backgroundImage: lime ? 'linear-gradient(180deg, #e4ff6e 20%, #d0f53c 80%)' : 'linear-gradient(180deg, #ffffff 45%, #cfd6d2 92%)'}}>{w.t}</span></span>; };
+const Row: React.FC<{ws: W[]; t: number; px: number; big?: boolean}> = ({ws, t, px, big}) => <div style={{fontSize: px, lineHeight: 1, display: 'flex', gap: '.24em', whiteSpace: 'nowrap'}}>{ws.map((w, i) => <Word key={i} w={w} t={t} key_={big} />)}</div>;
+const Cap: React.FC = () => {
+  const [h] = React.useState(() => delayRender('fonts')); React.useEffect(() => { Promise.all([document.fonts.load('800 80px "CapPop"', 'क'), document.fonts.load('400 80px "CapDeva"', 'क')]).then(() => continueRender(h)); }, [h]);
+  const t = useCurrentFrame() / 30, i = TL.findIndex((o) => t >= o.s - 0.03 && t < o.e); if (i < 0) return null; const o = TL[i];
+  const len = clusters(o.key.map((w) => w.t).join(' ')), big = Math.min(236, 860 / (len * 0.66)), small = 92, Icon = ICONS[o.icon], a = t - o.ks + 0.03, out = cl((o.e - t) / 0.1), iw = small * (o.icon === 'ecg' ? 1.95 : 1.42);
+  const icon = <svg viewBox={o.icon === 'ecg' ? '0 0 136 100' : '0 0 100 100'} width={iw} height={small * 1.42} style={{overflow: 'visible', color: LIME, flex: 'none', transform: `scale(${0.7 + 0.3 * (1 - (1 - cl(a / 0.3)) ** 3)}) rotate(${-14 * (1 - cl(a / 0.3)) ** 2}deg)`}} stroke={LIME} fill="none" strokeWidth={7.5} strokeLinecap="round" strokeLinejoin="round">{a > 0 && <Icon u={cl(a / 0.42)} t={a} />}</svg>;
+  const side = o.right ? 'flex-end' : 'flex-start';
+  return <AbsoluteFill style={{fontFamily: '"CapPop", "CapDeva", sans-serif', fontWeight: 800, letterSpacing: '-.012em', opacity: out}}>
+    <div style={{position: 'absolute', left: 0, width: 1025, top: 1080, transform: `translateY(-50%) translateY(${-14 * (1 - out)}px)`, display: 'flex', justifyContent: 'center'}}>
+      <div style={{position: 'relative', display: 'inline-flex', flexDirection: 'column', alignItems: side}}>
+        <div style={{position: 'absolute', inset: '-90px -170px', background: 'radial-gradient(closest-side, rgba(4,10,6,.58), rgba(4,10,6,.34) 55%, rgba(4,10,6,0))', opacity: cl((t - o.s + 0.03) / 0.16)}} />
+        <div style={{position: 'relative', display: 'flex', flexDirection: 'column', alignItems: side, filter: 'drop-shadow(0 0 2px rgba(0,0,0,.7)) drop-shadow(0 5px 12px rgba(0,0,0,.55))'}}>
+          {o.top.length > 0 && <div style={{marginLeft: o.right ? 0 : big * 0.2, marginRight: o.right ? big * 0.2 : 0, marginBottom: big * 0.06}}><Row ws={o.top} t={t} px={small} /></div>}
+          <div style={{transform: `scale(${punch(t, o.ks)})`, transformOrigin: o.right ? '80% 60%' : '20% 60%', filter: `drop-shadow(0 0 ${14 + 26 * Math.max(0, 1 - a / 0.5)}px rgba(200,250,60,${0.28 + 0.4 * Math.max(0, 1 - a / 0.5)}))`}}><Row ws={o.key} t={t} px={big} big /></div>
+          <div style={{alignSelf: o.right ? 'flex-start' : 'flex-end', display: 'flex', alignItems: 'center', gap: 26, marginTop: big * 0.02, marginLeft: o.right ? 10 : big * 0.5, marginRight: o.right ? big * 0.5 : -20}}>{icon}<Row ws={o.bot} t={t} px={small} /></div>
+        </div></div></div></AbsoluteFill>; };
+registerRoot(() => <Composition id="Cap" component={Cap} durationInFrames={OLD_TOTAL} fps={30} width={1080} height={1920} />);

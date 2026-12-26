@@ -1,0 +1,8 @@
+[
+ [0.00, "birds", 0.34, "garden"], [0.02, "prick", 0.75, "the thorn goes in"], [0.24, "swish", 0.55, "hand jerks back"], [0.38, "rustle", 0.75, "the cane springs away"], [0.95, "birds", 0.22, "garden"],
+ [1.18, "whoosh", 0.70, "dive to the finger"], [1.93, "drip", 0.75, "blood wells up"], [2.24, "whoosh_soft", 0.60, "garden turns into the hospital"],
+ [2.66, "whoosh", 0.75, "flight along the arm"], [3.06, "boom", 0.80, "his sick face"], [3.14, "beat", 0.95, "one heartbeat"], [3.55, "flatline", 0.20, "the line goes flat"], [3.72, "whoosh", 0.60, "back to the hand"],
+ [5.50, "nope", 0.42, "no cure"], [5.02, "whoosh_soft", 0.55, "closer"], [5.76, "squish", 0.80, "the skin opens"],
+ [6.10, "bubble", 0.50, "germs"], [6.34, "bubble", 0.45, "germs"], [6.55, "bubble", 0.50, "germs"], [6.78, "bubble", 0.45, "germs"], [6.98, "bubble", 0.45, "germs"], [7.22, "bubble", 0.42, "germs"], [7.47, "squish", 0.45, "they push in"],
+ [8.06, "squish", 0.40, "the skin closes"], [8.12, "whoosh", 0.75, "pull back"], [8.45, "creep", 0.85, "infection runs up the arm"], [9.00, "beat", 0.75, "heartbeat"], [9.50, "beat", 0.60, "heartbeat"]
+]

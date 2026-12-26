@@ -1,0 +1,39 @@
+name: compose3d
+run-name: "film ${{ inputs.film }} ${{ inputs.span }} from ${{ inputs.runs }}"
+# 3D-leg: subtitles with symbols + sound over finished Blender frames (render3d runs, later runs win). No 3D rendering here.
+on:
+  workflow_dispatch:
+    inputs:
+      runs: {description: "render3d run ids, comma separated, later ones replace frames of earlier ones", required: true}
+      span: {description: "first-last frame", default: "0-298"}
+      stills: {description: "optional: only these frames as pictures", default: ""}
+      film: {description: "name in 3D-leg/sound", default: "penicillin"}
+      story: {description: "story folder with voice and timeline", default: "11_penicillin"}
+      scale: {description: "subtitle size: 0.5 = 540x960, 1 = 1080x1920", default: "0.5"}
+permissions: {contents: read, actions: read}
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {RUNS: "${{ inputs.runs }}", SPAN: "${{ inputs.span }}", ST: "${{ inputs.stills }}", FILM: "${{ inputs.film }}", VIDEO: "${{ inputs.story }}", SC: "${{ inputs.scale }}", GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: code/package-lock.json}
+      - run: (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick) >/dev/null && pip install -q numpy scipy
+      - name: frames
+        run: |
+          [[ "$RUNS" =~ ^[0-9]+(,[0-9]+)*$ && "$SPAN" =~ ^[0-9]+-[0-9]+$ && "$ST" =~ ^[0-9,]*$ ]]; mkdir -p frames
+          for r in ${RUNS//,/ }; do gh run download "$r" -p 'f3d-*' -D "dl/$r"; cp -f dl/$r/*/*.jpg frames/; done; ls frames | wc -l
+      - name: subtitles
+        working-directory: code
+        run: |
+          npm ci --no-audit --no-fund >/dev/null && npx remotion browser ensure
+          if [ -n "$ST" ]; then npx remotion bundle src/captions3d/index.tsx --out-dir out/b; for f in ${ST//,/ }; do npx remotion still out/b Cap "out/cap/$f.png" --frame=$f --image-format=png --scale=$SC; done
+          else npx remotion render src/captions3d/index.tsx Cap out/cap --sequence --image-format=png --frames="$SPAN" --scale=$SC --concurrency=$(nproc); fi; ls out/cap | head -3
+      - name: sound and film
+        run: |
+          python3 3D-leg/tools/mix3d.py "$FILM" "$VIDEO" "$(python3 -c "print((int('${SPAN#*-}')+1)/30)")" mix.wav
+          python3 3D-leg/tools/compose3d.py frames code/out/cap "$SPAN" mix.wav out $ST
+      - uses: actions/upload-artifact@v4
+        with: {name: film3d, path: out, retention-days: 14}

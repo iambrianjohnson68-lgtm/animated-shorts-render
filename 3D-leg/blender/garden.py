@@ -230,7 +230,7 @@ for f in range(A, B + 1):
     r_ = ss(1.25, 2.05, t); u0 = (up0 - fw * up0.dot(fw)).normalized(); an = math.atan2(u0.cross(up1).dot(fw), u0.dot(up1)); up = Quaternion(fw, an * r_) @ u0; rt = fw.cross(up).normalized()
     M = Matrix((rt, up, -fw)).transposed().to_quaternion(); co.rotation_mode = 'QUATERNION'
     if f > A and M.dot(prev) < 0: M = -M
-    prev = M.copy(); pos = pos - up * wd * 16 / 9 * (.02 + .045 * k); co.location = pos; co.rotation_quaternion = M; co.keyframe_insert('location', frame=f); co.keyframe_insert('rotation_quaternion', frame=f)
+    prev = M.copy(); pos = pos - up * wd * 16 / 9 * (.04 + .125 * k); co.location = pos; co.rotation_quaternion = M; co.keyframe_insert('location', frame=f); co.keyframe_insert('rotation_quaternion', frame=f)
     cam.dof.focus_distance = dist; cam.dof.aperture_fstop = 5.6 - 3.4 * k; cam.dof.keyframe_insert('focus_distance', frame=f); cam.dof.keyframe_insert('aperture_fstop', frame=f)
     fo.location = pos + rt * dist * .35 + up * dist * .2; fo.rotation_mode = 'QUATERNION'; fo.rotation_quaternion = M; fill.size = dist * .5; fill.energy = (5.5 + 13 * k) * dist * dist
     for z in ('location', 'rotation_quaternion'): fo.keyframe_insert(z, frame=f)
