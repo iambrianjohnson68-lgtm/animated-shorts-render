@@ -336,10 +336,11 @@ def build_patient():
         for n, q in base.items(): p.pb[n].rotation_quaternion = q
         bpy.context.view_layer.update()
         p.turn('neck01', (1, 0, 0), 9); p.turn('neck02', (0, 1, 0), -roll * .4); p.turn('head', (0, 1, 0), -roll * .6 + shake); p.turn('head', (1, 0, 0), 13 + shake * .6)
-        for n in base: p.pb[n].keyframe_insert('rotation_quaternion', frame=f)
-        b = .30 + .45 * max(0, math.sin(t * 3.1)) ** 6
+        for e in ('eye.L', 'eye.R'): p.pb[e].rotation_quaternion = (1, 0, 0, 0)
+        bpy.context.view_layer.update(); p.gaze(cam_at(3.35)[1] + Vector((3 * math.sin(t * 2.7), 0, 2)))
+        for n in (*base, 'eye.L', 'eye.R'): p.pb[n].keyframe_insert('rotation_quaternion', frame=f)
+        b = .20 + .5 * max(0, math.sin(t * 3.1)) ** 6
         p.face({**SICK, 'eyeBlink': b, 'jawOpen': .20 + .07 * math.sin(t * 19), 'mouthStretch': .3 + .15 * math.sin(t * 23)}, f)
-    for e in ('eye.L', 'eye.R'): p.turn(e, (1, 0, 0), -4)
     p.knob('fever', 1); p.knob('pale', .55); p.quiet(False)
     nt['Principled BSDF'].inputs['Roughness'].default_value = .37; nt['Principled BSDF'].inputs['Coat Weight'].default_value = .12      # sweat
     print('BUILD head', p.w('head'), 'eye', p.w('eye.R'), 'shoulder', p.w('upperarm01.R'), 'elbow', p.w('lowerarm01.R'))
@@ -350,7 +351,7 @@ def build_patient():
         if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
         if 'pants' in o.name or '.cut' in o.name: o.hide_render = True
     # sweat drops on forehead and cheek
-    m, b = material('sweat', Roughness=.04, Alpha=.22, Coat_Weight=1.0); b.inputs['Base Color'].default_value = (1, 1, 1, 1); b.inputs['Specular IOR Level'].default_value = 1.0
+    m, b = material('sweat', Roughness=.04, Alpha=.10, Coat_Weight=1.0); b.inputs['Base Color'].default_value = (1, 1, 1, 1); b.inputs['Specular IOR Level'].default_value = 1.0
     dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(100); ev = p.body.evaluated_get(dg); inv = ev.matrix_world.inverted(); hd = p.w('head'); up = p.w('eye.R')
     out = (Vector((-.35, -.35, 1))).normalized(); n = 0
     for k in range(400):

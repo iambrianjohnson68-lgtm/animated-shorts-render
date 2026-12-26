@@ -147,6 +147,10 @@ def cane(P, r=.0075, leaves=9, rose=.05, thorns=16, clear=None):
     if rose: g.rose(path[-1], (path[-1] - path[-4]).normalized() + Vector((0, -.35, .35)), rose)
 cane([root, (-.60, -.60, .5), (-.50, -.54, 1.0), THORN + Vector((-.045, -.02, -.16)), THORN + Vector((0, -.004, -.006)), THORN + Vector((.03, .0, .17)), THORN + Vector((.02, -.03, .30))], .0075, 16, .052, 20, THORN)
 g.thorn(THORN + Vector((.006, .006, .0)), Vector((.75, .6, .15)), Vector((.1, 0, 1)), .014)
+held = mesh('held', g.v, g.f, [bark, thorn, leafm, petal], mi=g.m); g = Bag(); held.rotation_mode = 'QUATERNION'      # springs away when he lets go
+for f in range(A, B + 1):
+    t = max(0, f / 30 - .12); q = Quaternion((.25, 1, 0), math.radians(-13 * (1 - math.exp(-5.5 * t) * math.cos(13 * t)))); held.rotation_quaternion = q; held.location = root - q @ root
+    held.keyframe_insert('rotation_quaternion', frame=f); held.keyframe_insert('location', frame=f)
 for i in range(26):
     a = R.uniform(0, math.tau); s_ = R.uniform(.15, .55); h = R.uniform(.7, 1.5); top = root + Vector((math.cos(a) * s_ - .12, math.sin(a) * s_ * .8 - .02, h))
     if top.x > -.40 and top.z > 1.05: top.x -= .3
