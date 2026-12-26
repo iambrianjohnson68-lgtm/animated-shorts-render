@@ -11,7 +11,9 @@ const norm = (s: string) => s.replace(/[\s,।~"“”]/g, '').normalize('NFC');
 type W = {t: string; s: number; lime?: boolean}; type L = {top: W[]; key: W[]; bot: W[]; icon: string; right: boolean; s: number; e: number; ks: number};
 // give every written word the time of the spoken one, and stop if they differ
 let n = 0; const take = (txt: string): W[] => txt.split(' ').filter(Boolean).map((w) => { const v = WORDS[n++]; if (!v || norm(v[0]) !== norm(w)) throw new Error(`subtitle "${w}" but the voice says "${v?.[0]}" (word ${n})`); return {t: w.replace(/~/g, ''), s: v[1], lime: w.includes('~')}; });
-const TL: L[] = LINES['11_penicillin'].map((l: Line) => { const top = take(l[0]), key = take(l[1]), bot = take(l[2]), all = [...top, ...key, ...bot]; return {top, key, bot, icon: l[3], right: l[4] === 1, s: all[0].s, e: WORDS[n - 1][2], ks: key[0].s}; }).map((o, i, a) => ({...o, e: Math.min(o.e + 0.45, a[i + 1] ? a[i + 1].s - 0.02 : 1e9)}));
+const TL: L[] = LINES['11_penicillin'].map((l: Line) => { const top = take(l[0]), key = take(l[1]), bot = take(l[2]), all = [...top, ...key, ...bot]; return {top, key, bot, icon: l[3], right: l[4] === 1, s: all[0].s, e: WORDS[n - 1][2], ks: key[0].s}; }).map((o, i, a) => ({...o, e: Math.min(o.e + 0.45, a[i + 1] ? a[i + 1].s - 0.02 : 1e9)}))
+  // a short last word ("में", "से") comes early enough to be read before the line leaves
+  .map((o) => ({...o, bot: o.bot.map((w, j) => ({...w, s: Math.max(o.ks + 0.1, Math.min(w.s, o.e - 0.4 - 0.1 * (o.bot.length - 1 - j)))}))}));
 const clusters = (s: string) => [...new (Intl as any).Segmenter('hi', {granularity: 'grapheme'}).segment(s)].length;
 // wipe in from below with a small rise; the lime word also punches up in size
 const wipe = (t: number, s: number, d = 0.2): React.CSSProperties => { const u = cl((t - s + 0.03) / d), q = 1 - (1 - u) ** 3, m = `linear-gradient(to top, #000 ${q * 135 - 35}%, transparent ${q * 135}%)`; return u >= 1 ? {} : {opacity: cl(u * 3), transform: `translateY(${(1 - q) * 0.28}em)`, WebkitMaskImage: m, maskImage: m}; };
