@@ -18,7 +18,7 @@ const up = (ws: W[]) => ws.map((w) => ({...w, t: w.t.toUpperCase()}));
 let n = 0; const take = (txt: string): W[] => txt.split(' ').filter(Boolean).map((w) => { const v = WORDS[n++]; if (!v || norm(v[0]) !== norm(w)) throw new Error(`subtitle "${w}" but the voice says "${v?.[0]}" (word ${n})`); return {t: SHOW[w.replace(/~/g, '').normalize('NFC')] ?? w.replace(/~/g, ''), s: v[1], lime: w.includes('~')}; });
 const TL: L[] = LINES['11_penicillin_3d'].map((l: Line) => { const top = take(l[0]), key = up(take(l[1])), bot = take(l[2]), all = [...top, ...key, ...bot]; return {top, key, bot, icon: l[3], right: l[4] === 1, s: all[0].s, e: WORDS[n - 1][2], ks: key[0].s}; }).map((o, i, a) => ({...o, e: Math.min(o.e + 0.45, a[i + 1] ? a[i + 1].s - 0.02 : 1e9)}))
   // a short last word ("में", "से") comes early enough to be read before the line leaves
-  .map((o) => ({...o, bot: o.bot.map((w, j) => ({...w, s: Math.max(o.ks + 0.1, Math.min(w.s, o.e - 0.4 - 0.1 * (o.bot.length - 1 - j)))}))}));
+  .map((o) => ({...o, bot: o.bot.map((w, j) => ({...w, s: Math.max(o.key[o.key.length - 1].s + 0.1, Math.min(w.s, o.e - 0.4 - 0.1 * (o.bot.length - 1 - j)))}))}));
 // real width of a text at 100 px, measured with the loaded font
 let ctx: CanvasRenderingContext2D | null = null; const wide = (s: string) => { ctx = ctx ?? document.createElement('canvas').getContext('2d')!; ctx.font = '800 100px "CapPop", "CapDeva", sans-serif'; return Math.max(60, ctx.measureText(s).width); };
 // wipe in from below with a small rise; the lime word also punches up in size

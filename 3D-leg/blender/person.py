@@ -23,6 +23,15 @@ class Person:
             for x0, x1, y0, y1 in ((.200, .325, .115, .165), (.445, .625, .120, .205), (.735, .760, .150, .180)): q[int((1 - y1) * h):int((1 - y0) * h), int(x0 * w):int(x1 * w)] = q[int(.80 * h), int(.10 * w)]
             im.pixels.foreach_set(px); im.pack(); im['plain'] = 1
 
+        if name == 'suresh': s.trim('shoes', .125)                       # the boot shafts end inside the trousers
+
+    def trim(s, part, z):
+        """Cut away what lies higher than z in the rest pose: a boot shaft in a trouser leg, hair under a helmet."""
+        import bmesh
+        for o in s.meshes:
+            if part in o.name:
+                b = bmesh.new(); b.from_mesh(o.data); M = o.matrix_world; bmesh.ops.delete(b, geom=[v for v in b.verts if (M @ v.co).z > z], context='VERTS'); b.to_mesh(o.data); b.free()
+
     def quiet(s, on):
         """While posing, the meshes are switched off so every step is instant."""
         for o in s.meshes: o.hide_viewport = on

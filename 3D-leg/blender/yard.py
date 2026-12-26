@@ -19,6 +19,7 @@ def yard(house=True, n=34000, spread=(3.2, 6)):
                 o_ = V((-6.0 + c * .235, 5.4, 3.2)) + up_ * (r_ * .262); vs = []
                 for l_, z_ in ((0, .035), (.30, .0)): vs += [o_ + up_ * l_ + V((math.cos(q / 6 * math.pi) * .118, 0, 0)) + no_ * (math.sin(q / 6 * math.pi) * .075 + z_) for q in range(7)]
                 g.add(vs, [(q, q + 7, q + 8, q + 1) for q in range(6)], 0 if R.random() < .7 else 1)
+        e0, e1 = V((-6.15, 5.42, 3.2)) - no_ * .012, up_ * 3.75; mesh('underroof', [e0, e0 + V((10.75, 0, 0)), e0 + V((10.75, 0, 0)) + e1, e0 + e1], [(0, 1, 2, 3)], mat('boards', '#5a3420', '#74452a', 5, .9, (.6, 6, 6)), False)      # boards under the tiles: no sky between them
         g.make('tiles', [tile, mat('tile2', '#8f3c24', '#b9583a', 3, .85)])
     for tx, ty, h in (((-7.5, 8, 5.4), (6.4, 7.5, 5.8), (9.5, 12, 6.4)) if house else ((-22, 40, 9), (20, 46, 10), (-34, 62, 11), (36, 70, 12), (-9, 80, 10), (12, 90, 11))):
         g = Bag(); s_ = h / 5.5; g.tube(spline([(tx, ty, 0), (tx + .15, ty, h * .3), (tx, ty, h * .62)], 6), .17 * s_, .08 * s_, 10, 0)
