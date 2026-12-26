@@ -26,6 +26,15 @@ It suits the style: a wound to x-ray, a hospital bed, days passing, macro worlds
 
 Rule from the story side: the word and the label "penicillin" stay out of the picture until 61.8 s.
 
+## People
+- `people/cast.json` describes each person; `people/make.sh <name>` builds `people/<name>.blend` with MPFB (geometry only). Body, skins and clothes are CC0.
+- `blender/person.py` acts them: `reach` (arm to a point), `hand`, `curl`, `gaze`, `face` (52 face shapes), knobs `fever` and `pale`.
+- Test sheet for a new person: shot `people_test`, frames 1-8.
+- The builder refuses to save a file that contains a folder path of the PC.
+
+## Scenes so far
+- `opening.py` = 0.0-9.9 s: `garden.py` (thorn, cut) dissolved on the finger into `hand.py` (hospital bed, fever, x-ray, infection).
+
 ## Working
 - Scene = one Python file in `blender/`. Check it with Blender `-b --factory-startup -P blender/hand.py -- build` (geometry only).
 - Frames: commit, push, then `3D-leg/tools/run3d.sh <outdir> 121-298 50 32 20` (a range also gives `shot.mp4` with voice and captions).
