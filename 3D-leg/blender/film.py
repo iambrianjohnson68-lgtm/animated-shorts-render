@@ -4,7 +4,7 @@ import os, subprocess, sys, tempfile
 import bpy, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); A = sys.argv[sys.argv.index('--') + 1:]
 SEG = [('garden', 0, 78), ('hand', 68, 298), ('dish', 291, 421), ('lab', 414, 477), ('ward', 470, 630), ('lab', 623, 731), ('ward', 725, 820), ('lab', 813, 1052),
-       ('tank', 1045, 1301), ('world', 1294, 1496), ('war', 1489, 1721), ('store', 1714, 1809), ('home', 1801, 1858), ('finale', 1852, 2028)]
+       ('tank', 1045, 1301), ('globe', 1294, 1373), ('market', 1365, 1496), ('war', 1489, 1621), ('tent', 1614, 1721), ('store', 1714, 1809), ('home', 1801, 1858), ('finale', 1852, 2028)]
 def weights(f):
     on = [s for s in SEG if s[1] <= f <= s[2]]; assert 0 < len(on) < 3, (f, on)
     if len(on) == 1: return [(on[0][0], 1.0)]

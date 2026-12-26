@@ -9,11 +9,12 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 R = random.Random(11)
-A, B = 66, 298
+TENT = os.environ.get('VARIANT') == 'tent'                          # tent.py: Suresh, the same illness
+A, B = (1613, 1722) if TENT else (66, 298)
 EL = math.radians(35); C, S = math.cos(EL), math.sin(EL)          # x-ray axis: 35 degrees above the sheet
 CX = 2.95                                                         # middle of the oval
 UV = lambda x, u, v: Vector((x, -u * C + v * S, u * S + v * C + .06))   # u = towards the camera, v = up in the picture
-WOUND = UV(2.15, .42, .62)
+WOUND = Vector((11.5, 1.8, 1.2)) if TENT else UV(2.15, .42, .62)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -157,8 +158,8 @@ def oval(m, b, k):
     return q
 
 
-OPEN = lambda t: ss(5.75, 6.15, t) * (1 - ss(8.05, 8.4, t))       # the oval opens on "germs", closes when the camera leaves
-SPREAD = lambda t: .9 + .5 * ss(4, 6, t) + 24 * ss(8.15, 9.6, t)  # how far the infection has run, cm from the cut
+OPEN = (lambda t: 0) if TENT else lambda t: ss(5.75, 6.15, t) * (1 - ss(8.05, 8.4, t))       # the oval opens on "germs", closes when the camera leaves
+SPREAD = (lambda t: 2.2 + 21 * ss(54.75, 55.75, t)) if TENT else lambda t: .9 + .5 * ss(4, 6, t) + 24 * ss(8.15, 9.6, t)  # how far the infection has run, cm from the cut
 
 
 # ---------- the hand
@@ -197,7 +198,7 @@ def build_hand():
     streak = noise_tex(1.0, 4, (.10, 1.1, 1.1))
     sp = value('spread', SPREAD)
     front = (d + n1 * 2.2 - 1.1).step(sp, sp * .72 - .25)
-    near = d.step(2.6, .5)
+    near = d.step(6.5, 2.0) if TENT else d.step(2.6, .5)
     thin = noise_tex(1.0, 2, (.16, .75, .75))
     lines = E.op('ABSOLUTE', thin - .5).step(.030, .008)
     ill = front * E.op('MAXIMUM', near * .75, streak.step(.40, .72) * .50)
@@ -205,7 +206,8 @@ def build_hand():
     col = mixc(front * lines * .8, col, '#7c0a1e')
     # the cut itself
     w = E.op('SQRT', ((x - WOUND.x) / .62) * ((x - WOUND.x) / .62) + ((v - .63 + (n2 - .5) * .10) / .085) * ((v - .63 + (n2 - .5) * .10) / .085))
-    cut = w.step(1.0, .72) * u.gt(.1) * E.op('LESS_THAN', x, 3.2)
+    cut = (w + (50 if TENT else 0)).step(1.0, .72) * u.gt(.1) * E.op('LESS_THAN', x, 3.2)
+    if TENT: w = w + 50
     col = mixc(w.step(1.9, 1.0) * u.gt(.1) * E.op('LESS_THAN', x, 3.4) * .7, col, '#d8564e')
     col = mixc(cut, col, mixc(n2.step(.4, .6), '#6e0204', '#c20a0a'))
     L = m.node_tree.links; L.new(col, b.inputs['Base Color'])
@@ -216,7 +218,7 @@ def build_hand():
     o.data.materials.append(m)
 
     m, b = material('blood', Roughness=.08); b.inputs['Base Color'].default_value = rgb('#9c0306'); b.inputs['Coat Weight'].default_value = 1
-    link(tube([(WOUND.x - .16, WOUND.y - .02, WOUND.z, .10), (WOUND.x + .02, WOUND.y - .05, WOUND.z - .01, .135), (WOUND.x + .12, WOUND.y - .05, WOUND.z - .01, .11)], 24, .03), 'drop', m)
+    link(tube([(WOUND.x - .16, WOUND.y - .02, WOUND.z, .10), (WOUND.x + .02, WOUND.y - .05, WOUND.z - .01, .135), (WOUND.x + .12, WOUND.y - .05, WOUND.z - .01, .11)], 24, .03), 'drop', m).hide_render = TENT
 
     # inside: fat, muscle, bones, vessels
     shrink = lambda k: [(p[0], p[1], p[2], p[3] - k) for p in idx[:7]]
@@ -304,16 +306,23 @@ def build_set():
     stripe = E.op('LESS_THAN', E.op('PINGPONG', y + 1.2, 3.2), .28)
     cross = E.op('LESS_THAN', E.op('PINGPONG', x + 1.0, 3.2), .28); wide = E.op('LESS_THAN', E.op('PINGPONG', y - 2.0, 6.4), 1.1)
     col = mixc(wide * .55, '#b9c4c9', '#8fb7b4'); col = mixc(cross * .55, col, '#4f86a8'); col = mixc(stripe * .8, col, '#3f78a0')
+    if TENT: col = mixc(noise_tex(.3, 4).step(.3, .7), '#8f8458', '#b3a672')
     E.nt.links.new(col, b.inputs['Base Color']); bump(b, weave, .018)
     link(me, 'sheet', m)
     m, b = material('sleeve', Roughness=.8); x, y, z = xyz()
     st = E.op('LESS_THAN', E.op('PINGPONG', x, .8), .17); weave = noise_tex(1.0, 2, (30, 6, 6))
-    E.nt.links.new(mixc(st, '#9db6c8', '#35608f'), b.inputs['Base Color']); bump(b, weave, .04)
+    E.nt.links.new(mixc(st * (0 if TENT else 1), '#8d7c46' if TENT else '#9db6c8', '#35608f'), b.inputs['Base Color']); bump(b, weave, .04)
     link(tube([(20.2, 2.9, .55, 3.25), (20.6, 2.9, .55, 3.4), (21.6, 2.9, .6, 3.25), (23, 3, .65, 3.5), (25, 3, .7, 3.45), (28, 3.1, .8, 3.9), (36, 3.2, 1.6, 4.5), (45, 3.4, 2.4, 5.2), (54, 3.2, 4, 6.0), (63, 2.6, 6, 6.8), (72, 1.6, 7.5, 7.4)], 72, .2, .84, caps=False, wob=.16), 'sleeve', m)
     m, b = material('iron', Metallic=.85, Roughness=.3); b.inputs['Base Color'].default_value = rgb('#c3ccd2')
     link(tube([(-60, 41, 14, 1.0), (0, 41, 14, 1.0), (190, 41, 14, 1.0)], 24, 3), 'rail', m); link(tube([(-60, 41, 34, 1.3), (0, 41, 34, 1.3), (190, 41, 34, 1.3)], 24, 3), 'rail2', m)
     for i in range(28): link(tube([(-36 + i * 8, 41, -20, .55), (-36 + i * 8, 41, 0, .55), (-36 + i * 8, 41, 34, .55)], 16, 2), 'bar', m)
-    m, b = material('wall', Roughness=.7); b.inputs['Base Color'].default_value = rgb('#3fb2d8')
+    if TENT:                                                         # bandage round the palm, with a stain; tent poles instead of a bed rail
+        for o in list(bpy.data.objects):
+            if o.name.startswith(('rail', 'bar')): o.hide_render = True
+        m, b = material('band', Roughness=.9); x, y, z = xyz(); n = noise_tex(.7, 4); dd = E.op('SQRT', (x - 11.6) * (x - 11.6) + (y - 1.2) * (y - 1.2)); col = mixc((dd + n * 1.8).step(2.7, 1.7) * z.step(.2, .8), '#e9e2d0', '#a3161a'); E.nt.links.new(col, b.inputs['Base Color']); bump(b, E.op('PINGPONG', x + y * .12, .42) * 1.0, .10)
+        link(tube([(9.6, 2.6, .28, 4.35), (10.4, 2.6, .3, 4.55), (11.6, 2.7, .3, 4.5), (12.8, 2.8, .32, 4.3), (13.6, 2.85, .32, 4.05)], 72, .1, .43, caps=False, wob=.03), 'bandage', m)
+        m, b = material('pole', Roughness=.6); b.inputs['Base Color'].default_value = rgb('#7a5a34'); [link(tube([(x_, 60, -30, 2.4), (x_, 60, 40, 2.4), (x_, 60, 160, 2.4)], 20, 4), 'pole', m) for x_ in (-20, 118)]; [link(tube([(-150, 60 + k * 10, 95 - k * 22, .7), (0, 60 + k * 10, 90 - k * 22, .7), (200, 60 + k * 10, 95 - k * 22, .7)], 10, 6), 'rope', m) for k in range(2)]
+    m, b = material('wall', Roughness=.7); b.inputs['Base Color'].default_value = rgb('#c9a868' if TENT else '#3fb2d8')
     me = bpy.data.meshes.new('wall'); me.from_pydata([(-300, 130, -90), (320, 130, -90), (320, 130, 220), (-300, 130, 220)], [], [(0, 1, 2, 3)]); link(me, 'wall', m)
 
 
@@ -321,8 +330,8 @@ def build_set():
 PX = 87.0
 def build_patient():
     from person import Person, SICK
-    p = Person('ramesh', '.bed'); g = p.rig; p.quiet(True)
-    g.rotation_mode = 'XYZ'; g.rotation_euler = (-math.pi / 2, 0, 0); g.scale = (100, 100, 100); g.location = (PX, -140, 9.6); bpy.context.view_layer.update()
+    p = Person('suresh' if TENT else 'ramesh', '.bed'); g = p.rig; p.quiet(True)
+    g.rotation_mode = 'XYZ'; g.rotation_euler = (-math.pi / 2, 0, 0); g.scale = (100, 100, 100); g.location = (PX, -153.6 if TENT else -140, 9.6); bpy.context.view_layer.update()
     nt = p.body.data.materials[0].node_tree.nodes                    # skin depths are real sizes: metres -> centimetres
     nt['Principled BSDF'].inputs['Subsurface Scale'].default_value *= 100
     for n in nt:
@@ -331,13 +340,13 @@ def build_patient():
     p.reach('L', (PX + 34, -52, 6), (1, 0, .2)); p.turn('spine02', (1, 0, 0), 5)
     base = {n: p.pb[n].rotation_quaternion.copy() for n in ('neck01', 'neck02', 'head')}
     p.key(A)
-    for f in range(A, 131, 2):
+    for f in range(A, B + 2 if TENT else 131, 2):
         t = f / 30; shake = .55 * math.sin(t * 41) + .4 * math.sin(t * 57 + 1); roll = 34 + 5 * math.sin(t * 2.2)
         for n, q in base.items(): p.pb[n].rotation_quaternion = q
         bpy.context.view_layer.update()
         p.turn('neck01', (1, 0, 0), 9); p.turn('neck02', (0, 1, 0), -roll * .4); p.turn('head', (0, 1, 0), -roll * .6 + shake); p.turn('head', (1, 0, 0), 13 + shake * .6)
         for e in ('eye.L', 'eye.R'): p.pb[e].rotation_quaternion = (1, 0, 0, 0)
-        bpy.context.view_layer.update(); p.gaze(cam_at(3.35)[1] + Vector((3 * math.sin(t * 2.7), 0, 2)))
+        bpy.context.view_layer.update(); p.gaze(cam_at(56.8 if TENT else 3.35)[1] + Vector((3 * math.sin(t * 2.7), 0, 2)))
         for n in (*base, 'eye.L', 'eye.R'): p.pb[n].keyframe_insert('rotation_quaternion', frame=f)
         b = .20 + .5 * max(0, math.sin(t * 3.1)) ** 6
         p.face({**SICK, 'eyeBlink': b, 'jawOpen': .20 + .07 * math.sin(t * 19), 'mouthStretch': .3 + .15 * math.sin(t * 23)}, f)
@@ -346,13 +355,14 @@ def build_patient():
     print('BUILD head', p.w('head'), 'eye', p.w('eye.R'), 'shoulder', p.w('upperarm01.R'), 'elbow', p.w('lowerarm01.R'))
     # striped hospital pyjama instead of the sweater
     m, b = material('pyjama', Roughness=.8); x, y, z = xyz(); st = E.op('LESS_THAN', E.op('PINGPONG', x, .012), .0026); weave = noise_tex(900, 2)
-    E.nt.links.new(mixc(st, '#9db6c8', '#35608f'), b.inputs['Base Color']); bump(b, weave, .04)
+    E.nt.links.new(mixc(st * (0 if TENT else 1), '#8d7c46' if TENT else '#9db6c8', '#35608f'), b.inputs['Base Color']); bump(b, weave, .04)
     for o in p.meshes:
+        if any(k in o.name for k in ('helmet', 'strap', 'shoes')): o.hide_render = True
         if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
         if 'pants' in o.name or '.cut' in o.name: o.hide_render = True
     # sweat drops on forehead and cheek
     m, b = material('sweat', Roughness=.04, Alpha=.10, Coat_Weight=1.0); b.inputs['Base Color'].default_value = (1, 1, 1, 1); b.inputs['Specular IOR Level'].default_value = 1.0
-    dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(100); ev = p.body.evaluated_get(dg); inv = ev.matrix_world.inverted(); hd = p.w('head'); up = p.w('eye.R')
+    dg = bpy.context.evaluated_depsgraph_get(); sc.frame_set(A + 34); ev = p.body.evaluated_get(dg); inv = ev.matrix_world.inverted(); hd = p.w('head'); up = p.w('eye.R')
     out = (Vector((-.35, -.35, 1))).normalized(); n = 0
     for k in range(400):
         q = p.w('head', True).lerp(up, R.uniform(.25, 1.1)) + Vector([R.gauss(0, 3.6) for _ in range(3)]) + out * 14
@@ -382,13 +392,13 @@ def build_patient():
             edge = 1.8 * math.exp(-((y + 25) / 4.2) ** 2); vs.append((x, y, 2.6 + hump * legs + (fold + 1.4) * (.45 + .55 * min(1, hump / 8)) + edge))
     fs = [(i * (ny + 1) + j, (i + 1) * (ny + 1) + j, (i + 1) * (ny + 1) + j + 1, i * (ny + 1) + j + 1) for i in range(nx) for j in range(ny)]
     me = bpy.data.meshes.new('blanket'); me.from_pydata(vs, [], fs); m, b = material('blanket', Roughness=.95); b.inputs['Sheen Weight'].default_value = .5; x, y, z = xyz()
-    band = E.op('LESS_THAN', E.op('ABSOLUTE', y + 31), 2.2); wool = noise_tex(3.2, 6); E.nt.links.new(mixc(band, mixc(wool.step(.3, .7), '#8f1518', '#c22a26'), '#e8d9b8'), b.inputs['Base Color']); bump(b, wool, .22)
+    band = E.op('LESS_THAN', E.op('ABSOLUTE', y + 31), 2.2); wool = noise_tex(3.2, 6); E.nt.links.new(mixc(band, mixc(wool.step(.3, .7), *(('#5a4a30', '#7d6a46') if TENT else ('#8f1518', '#c22a26'))), '#e8d9b8'), b.inputs['Base Color']); bump(b, wool, .22)
     o = link(me, 'blanket', m); md = o.modifiers.new('t', 'SOLIDIFY'); md.thickness = .7
 
 
 # ---------- camera and light
 UP_ = Vector((0, 0, 1))
-KEYS = [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
+KEYS = [(53.7, (82, 19, 12), 35.0, 40, 26), (54.22, (82, 19, 12), 33.0, 40, 24), (54.68, (9.5, 1.4, .3), 19.0, 35, 14), (55.85, (10.6, 1.4, .3), 22.0, 36, 10), (56.4, (81, 18, 13), 31.0, 40, 24), (57.5, (81, 18, 13), 28.0, 40, 20)] if TENT else [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
     (2.20, (2.15, .05, .06), 4.3, 35, 4), (2.62, (2.25, .05, .06), 4.7, 35, 5), (3.08, (81, 18, 13), 32.0, 40, 26), (3.70, (81, 18, 13), 29.0, 40, 23), (4.16, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
     (7.95, (2.65, .05, -.2), 4.7, 35, -3), (8.85, (9.8, 1.0, -.8), 22.5, 34, 16), (9.95, (10.1, 1.0, -.8), 23.2, 35, 11)]
 
@@ -422,14 +432,14 @@ def build_cam():
         cam.dof.keyframe_insert('focus_distance', frame=f); cam.dof.keyframe_insert('aperture_fstop', frame=f)
         fill.keyframe_insert('size', frame=f); fill.keyframe_insert('energy', frame=f)
     sun = bpy.data.lights.new('sun', 'SUN'); so = bpy.data.objects.new('sun', sun); sc.collection.objects.link(so)
-    sun.energy = 3.0; sun.angle = math.radians(4); sun.color = (1, .95, .86); so.rotation_euler = Vector((-.55, .35, -.75)).to_track_quat('-Z', 'Y').to_euler()
+    sun.energy = 2.6 if TENT else 3.0; sun.angle = math.radians(4); sun.color = (1, .74, .46) if TENT else (1, .95, .86); so.rotation_euler = Vector((-.55, .35, -.75)).to_track_quat('-Z', 'Y').to_euler()
     so.rotation_euler = Vector((.55, .5, -.72)).to_track_quat('-Z', 'Y').to_euler()
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .8, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
 
 
 T = time.time()
-build_hand(); build_germs(); build_set(); build_patient(); build_cam()
+build_hand(); [None if TENT else build_germs()]; build_set(); build_patient(); build_cam()
 print(f'BUILD {len(sc.objects)} objects, {sum(len(o.data.vertices) for o in sc.objects if o.type == "MESH")} points, {time.time() - T:.1f}s', flush=True)
 
 if ARGS[0] == 'render':

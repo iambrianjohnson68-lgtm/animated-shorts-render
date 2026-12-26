@@ -248,8 +248,8 @@
     "lift": [
      0.0,
      0.16,
-     "#aebac0",
-     "#f6f8f8"
+     "#c2ccd0",
+     "#ffffff"
     ]
    },
    "shoes03": {
@@ -265,7 +265,8 @@
    "thick": 0.7
   },
   "extras": {
-   "glasses": 1
+   "glasses": 1,
+   "steth": 1
   }
  },
  "suresh": {

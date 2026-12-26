@@ -30,19 +30,19 @@ m, b = raw('sheet', Roughness=.85); x, y, z = xyz(); st = E.op('LESS_THAN', E.op
 box((-.48, -1.0, .40), (.48, 1.02, BZ), m, .05)
 # Ramesh in bed
 r = Person('ramesh', '.w'); r.rig.rotation_mode = 'XYZ'; r.rig.rotation_euler = (-math.pi / 2, 0, 0); r.rig.location = (0, -.86, BZ + .105); bpy.context.view_layer.update()
-m, b = raw('pyj', Roughness=.8); x, y, z = xyz(); E.nt.links.new(mixc(E.op('LESS_THAN', E.op('PINGPONG', x, .012), .0026), '#a9c2d4', '#3f6b99'), b.inputs['Base Color'])
+m, b = raw('pyj', Roughness=.8); tc = E.nt.nodes.new('ShaderNodeTexCoord'); sp = E.nt.nodes.new('ShaderNodeSeparateXYZ'); E.nt.links.new(tc.outputs['UV'], sp.inputs[0]); E.nt.links.new(mixc(E.op('LESS_THAN', E.op('PINGPONG', E(sp.outputs[0]), .010), .0024), '#b4cbdb', '#3f6b99'), b.inputs['Base Color'])
 for o in r.meshes:
     if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
     if 'pants' in o.name: o.hide_render = True
 def L0(p):                                                             # ill: head sunk to the side, arm held out for the needle
-    p.turn('neck01', (1, 0, 0), 10); p.turn('head', (1, 0, 0), 10); p.turn('head', (0, 1, 0), -30); p.reach('R', (-.36, -.02, BZ + .20), (-.3, -1, -.3)); p.hand('R', (-.15, -1, .05), (0, 0, 1)); p.curl('R', (18, 20, 24, 28), 10); p.reach('L', (.30, -.10, BZ + .22), (1, .2, 0)); p.hand('L', (-.5, -1, 0), (0, 0, -1)); p.curl('L', (14, 16, 18, 20), 6)
+    p.turn('neck01', (1, 0, 0), 10); p.turn('head', (1, 0, 0), 12); p.turn('head', (0, 1, 0), -48); p.reach('R', (-.36, -.02, BZ + .20), (-.3, -1, -.3)); p.hand('R', (-.15, -1, .05), (0, 0, 1)); p.curl('R', (18, 20, 24, 28), 10); p.reach('L', (.27, -.10, BZ + .27), (1, .2, 0)); p.hand('L', (-.5, -1, 0), (0, 0, -1)); p.curl('L', (14, 16, 18, 20), 6)
 def L1(p):                                                             # better: head up from the pillow, smiling at the doctor
     for b_, a_ in (('spine01', 13), ('spine02', 13), ('spine03', 12), ('neck01', 9), ('head', 5)): p.turn(b_, (1, 0, 0), a_)
-    p.turn('head', (0, 1, 0), 14); p.turn('head', (0, 0, 1), -12); p.reach('R', (-.20, -.06, BZ + .30), (-1, -.2, -.1)); p.hand('R', (.6, -1, 0), (0, 0, -1)); p.curl('R', (14, 16, 18, 20), 6); p.reach('L', (.22, -.08, BZ + .30), (1, -.2, -.1)); p.hand('L', (-.6, -1, 0), (0, 0, -1)); p.curl('L', (14, 16, 18, 20), 6)
+    p.turn('head', (0, 1, 0), -38); p.reach('R', (-.20, -.06, BZ + .30), (-1, -.2, -.1)); p.hand('R', (.6, -1, 0), (0, 0, -1)); p.curl('R', (14, 16, 18, 20), 6); p.reach('L', (.22, -.08, BZ + .30), (1, -.2, -.1)); p.hand('L', (-.6, -1, 0), (0, 0, -1)); p.curl('L', (14, 16, 18, 20), 6)
 def L2(p):                                                             # gone: still, face up
-    p.turn('neck01', (1, 0, 0), 8); p.turn('head', (1, 0, 0), 4); p.turn('head', (0, 1, 0), -13); p.reach('R', (-.27, -.10, BZ + .215), (-1, .2, 0)); p.hand('R', (.3, -1, 0), (0, 0, -1)); p.curl('R', (18, 20, 22, 24), 8); p.reach('L', (.27, -.10, BZ + .215), (1, .2, 0)); p.hand('L', (-.3, -1, 0), (0, 0, -1)); p.curl('L', (18, 20, 22, 24), 8)
+    p.turn('neck01', (1, 0, 0), 8); p.turn('head', (1, 0, 0), 4); p.turn('head', (0, 1, 0), -24); p.reach('R', (-.27, -.10, BZ + .27), (-1, .2, 0)); p.hand('R', (.3, -1, 0), (0, 0, -1)); p.curl('R', (18, 20, 22, 24), 8); p.reach('L', (.27, -.10, BZ + .27), (1, .2, 0)); p.hand('L', (-.3, -1, 0), (0, 0, -1)); p.curl('L', (18, 20, 22, 24), 8)
 def rl(p, t):
-    ill = 1 - ss(17.5, 18.5, t) if t < 21 else 1 - ss(25.5, 26.1, t); p.turn('head', (0, 1, 0), ill * (.7 * math.sin(t * 41) + .5 * math.sin(t * 57))); p.turn('spine03', (1, 0, 0), .7 * math.sin(t * 2.4) * (1 if t < 26 else 0)); p.gaze((-1.3, .2, 1.3) if t < 17.6 or t > 21 else (.75, .15, 1.45))
+    ill = 1 - ss(17.5, 18.5, t) if t < 21 else 1 - ss(25.5, 26.1, t); p.turn('head', (0, 1, 0), ill * (.7 * math.sin(t * 41) + .5 * math.sin(t * 57))); p.turn('spine03', (1, 0, 0), .7 * math.sin(t * 2.4) * (1 if t < 26 else 0)); p.gaze((-2.0, -.4, 1.4))
 act(r, [L0, L1, L2], [(15.6, 0), (17.6, 0), (18.55, 1), (23, 1), (23.1, 0), (25.2, 0), (26.1, 2), (27.5, 2)], rl)
 OFF = {'eyeBlink': 1.0, 'browInnerUp': .3, 'jawOpen': .05}
 faces(r, [(15.6, SICK), (17.5, SICK), (17.9, {**SICK, 'eyeBlink': .9}), (18.45, SMILE), (21, JOY), (23.9, SICK), (25.6, SICK), (26.25, OFF), (27.5, OFF)], (16.4, 24.8))
@@ -58,7 +58,7 @@ mesh('pillow', vs, [(i * 2 * k + j, (i + 1) * 2 * k + j, (i + 1) * 2 * k + (j + 
 vs, nx, ny = [], 110, 150
 for i in range(nx + 1):
     for j in range(ny + 1):
-        x, y = -.60 + i / nx * 1.20, .02 - j / ny * 1.06; q = x / .27; hump = .20 * max(0, 1 - abs(q) ** 2.6) ** .62 if abs(q) < 1 else 0; fold = noise.noise(V((x * 7, y * 5, 9))) * .022 + noise.noise(V((x * 19, y * 11, 3))) * .009; side = max(0, abs(x) - .50); vs.append((math.copysign(min(abs(x), .515 + .01 * math.sin(y * 30)), x), y, BZ + .022 + hump * (.72 + .28 / (1 + math.exp(-(y + .5) * 9))) + (fold + .012) * (.4 + .6 * min(1, hump / .08)) + .016 * math.exp(-((y - .0) / .04) ** 2) - side * 3.2))
+        x, y = -.60 + i / nx * 1.20, .02 - j / ny * 1.06; q = x / .31; hump = .255 * max(0, 1 - abs(q) ** 2.8) ** .62 if abs(q) < 1 else 0; fold = noise.noise(V((x * 7, y * 5, 9))) * .022 + noise.noise(V((x * 19, y * 11, 3))) * .009; side = max(0, abs(x) - .50); vs.append((math.copysign(min(abs(x), .515 + .01 * math.sin(y * 30)), x), y, BZ + .022 + hump * (.72 + .28 / (1 + math.exp(-(y + .5) * 9))) + (fold + .012) * (.4 + .6 * min(1, hump / .08)) + .016 * math.exp(-((y - .0) / .04) ** 2) - side * 3.2))
 m, b = raw('blanket', Roughness=.95, Sheen_Weight=.5); x, y, z = xyz(); wool = noise_tex(300, 4); E.nt.links.new(mixc(E.op('LESS_THAN', E.op('ABSOLUTE', y + .06), .022), mixc(wool.step(.3, .7), '#8f1518', '#c22a26'), '#e8d9b8'), b.inputs['Base Color']); bump(b, wool, .003); o = mesh('blanket', vs, [(i * (ny + 1) + j, (i + 1) * (ny + 1) + j, (i + 1) * (ny + 1) + j + 1, i * (ny + 1) + j + 1) for i in range(nx) for j in range(ny)], m); md = o.modifiers.new('t', 'SOLIDIFY'); md.thickness = .008
 # bedside table with the medicine, on the camera side of the headboard
 wood = photo('wood', 'weathered_planks', .8, .5, '#a06a3c'); TX, TY, TZ = -.92, .86, .70; box((TX - .24, TY - .22, TZ - .03), (TX + .24, TY + .22, TZ), wood, .006); box((TX - .21, TY - .19, .10), (TX + .21, TY + .19, TZ - .03), wood, .006); box((TX - .17, TY - .20, .42), (TX + .17, TY - .186, .62), photo('wd', 'weathered_planks', .5, .5, '#8a5a30'), .004)
@@ -81,7 +81,7 @@ for f in frames_():
 glow_between(sm, lambda t: .05 + 1.0 * DK(t))
 HD = tuple(r.rig.matrix_world @ r.rig.data.bones['head'].head_local)
 camera([
- (15.6, (-.10, .12, .92), .78, 16, 62, 'hold'), (16.95, (-.06, .14, .94), .72, 16, 58, 'move'), (17.75, (HD[0], HD[1] - .02, .86), .50, 20, 66, 'hold'), (18.35, (.06, .42, 1.02), .72, 12, 60, 'hold'), (19.0, (.08, .42, 1.04), .74, 12, 56, 'move'), (19.62, (TX, TY - .06, TZ + .055), .26, 9, 32, 'hold'), (21.2, (TX, TY - .06, TZ + .05), .23, 9, 24, 'hold'),
- (24.0, (-.12, .34, 1.0), 1.02, 15, 60, 'hold'), (24.55, (-.12, .34, 1.0), .98, 15, 58, 'move'), (24.95, (TX, TY - .06, TZ + .055), .25, 9, 34, 'hold'), (25.42, (TX, TY - .06, TZ + .055), .24, 9, 32, 'move'), (26.0, (.0, .50, .94), .72, 16, 62, 'hold'), (27.5, (.0, .46, .98), .84, 22, 60, 'hold')],
+ (15.6, (-.05, .44, 1.17), 1.0, 12, 64, 'hold'), (16.95, (-.05, .46, 1.17), .94, 12, 60, 'move'), (17.72, (0, .74, .84), .50, 20, 60, 'hold'), (18.3, (.03, .60, 1.02), .74, 12, 58, 'hold'), (19.0, (.03, .58, 1.04), .78, 12, 55, 'move'), (19.62, (TX, TY - .06, TZ + .055), .26, 9, 32, 'hold'), (21.2, (TX, TY - .06, TZ + .05), .23, 9, 24, 'hold'),
+ (24.0, (-.05, .44, 1.14), 1.02, 13, 62, 'hold'), (24.55, (-.05, .45, 1.14), .99, 13, 60, 'move'), (24.95, (TX, TY - .06, TZ + .055), .25, 9, 34, 'hold'), (25.42, (TX, TY - .06, TZ + .055), .24, 9, 32, 'move'), (26.0, (.0, .60, .98), .74, 15, 62, 'hold'), (27.5, (.0, .52, 1.06), .94, 18, 60, 'hold')],
  fill=lambda t: 1.0 - .80 * DK(t), lift=.10)
 done()

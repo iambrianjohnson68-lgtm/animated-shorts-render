@@ -160,6 +160,13 @@ if 'turban' in ex:
     for j in range(7):
         ph = j * .9; L_.append(pipe([hc + Vector((math.cos(a_) * .100 * .93, .012 + math.sin(a_) * .106, .050 + j * .0085 + .018 * math.sin(a_ + ph))) for a_ in [k / 44 * math.tau for k in range(44)]], .0135 - j * .0006, 10, True))
     worn('turban', *merge(L_), tint=ex['turban'], Roughness=.85)
+if 'steth' in ex:                                                    # stethoscope: lies on the chest, hangs from the neck
+    dg = bpy.context.evaluated_depsgraph_get(); suit = next(q[0] for k_, q in parts.items() if 'suit' in k_); se = suit.evaluated_get(dg); nk = rig.data.bones['neck01'].head_local
+    def on(x_, z_): ok, loc, nor, _ = se.ray_cast(Vector((x_, -1, z_)), Vector((0, 1, 0))); return (loc + nor * .009) if ok else Vector((x_, nk.y - .08, z_))
+    Q = [Vector((.055, nk.y + .055, nk.z + .035)), Vector((.078, nk.y + .01, nk.z + .022))] + [on(.085 - .006 * k_, nk.z - .03 - .045 * k_) for k_ in range(5)] + [on(.03, nk.z - .27)]; Q2 = [Vector((-q_.x, q_.y, q_.z)) for q_ in Q[:2]] + [on(-.085 + .006 * k_, nk.z - .03 - .045 * k_) for k_ in range(5)] + [on(-.02, nk.z - .27)]
+    L_ = [pipe([Vector((-.055, nk.y + .055, nk.z + .035)), Vector((0, nk.y + .075, nk.z + .042)), Vector((.055, nk.y + .055, nk.z + .035))], .0052), pipe(Q, .0052), pipe(Q2, .0052), pipe([on(.03, nk.z - .27), on(.012, nk.z - .30), on(-.02, nk.z - .27)], .0052), pipe([on(.012, nk.z - .30), on(.03, nk.z - .36), on(.055, nk.z - .41)], .0052)]
+    o = worn('steth', *merge(L_), tint='#22262a', Roughness=.35); c_ = on(.058, nk.z - .425); vs, fs = lathe([(.0001, 0), (.022, 0), (.024, .004), (.020, .009), (.0001, .010)], Vector((0, 0, 0)), 1, 24); q_ = Vector((0, -1, .1)).to_track_quat('Z', 'Y'); h_ = worn('chestpiece', [c_ + q_ @ v for v in vs], fs, tint='#d6dde0', Metallic=.9, Roughness=.2)
+    for ob in (o, h_): ob.vertex_groups[0].name = 'spine01'
 if 'bindi' in ex:
     dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); ok, loc, nor, _ = ev.ray_cast(Vector((0, eL.y - .2, eL.z + .030)), Vector((0, 1, 0))); vs, fs = lathe([(.0045, 0), (.0040, .0006), (.0001, .0009)], Vector((0, 0, 0)), 1, 20); q_ = nor.to_track_quat('Z', 'Y'); worn('bindi', [loc + q_ @ v for v in vs], fs, tint='#c01020', Roughness=.4)
 

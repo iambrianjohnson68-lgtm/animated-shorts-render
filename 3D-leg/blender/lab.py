@@ -57,12 +57,13 @@ for i in range(26): o = copy(bub); a, q, ph, sp_ = R.uniform(0, 6.28), R.uniform
 xt, yt, W, D_, H_ = .98, -.06, .30, .15, .26
 g = Bag()
 for a, b_ in (((-W, -D_, 0), (W, -D_ + .005, H_)), ((-W, D_ - .005, 0), (W, D_, H_)), ((-W, -D_, 0), (-W + .005, D_, H_)), ((W - .005, -D_, 0), (W, D_, H_))): g.box(tuple(V(a) + V((xt, yt, bench + .03))), tuple(V(b_) + V((xt, yt, bench + .03))))
+WT, b = raw('water', Roughness=.08); b.inputs['Base Color'].default_value = rgb('#f2c25a'); b.inputs['Alpha'].default_value = .62; b.inputs['Emission Color'].default_value = rgb('#ffd98a'); b.inputs['Emission Strength'].default_value = .20
 tg = g.make('tank', glass('tankg', '#e2f5f3', .08), False); g = Bag()
 for sx in (-1, 1):
     for sy in (-1, 1): g.box((xt + sx * W - .007, yt + sy * D_ - .007, bench + .02), (xt + sx * W + .007, yt + sy * D_ + .007, bench + .03 + H_ + .006))
 for z in (bench + .02, bench + .03 + H_): g.box((xt - W - .008, yt - D_ - .008, z), (xt + W + .008, yt - D_ + .006, z + .012)); g.box((xt - W - .008, yt + D_ - .006, z), (xt + W + .008, yt + D_ + .008, z + .012))
 br = mat('brassf', '#d8a53c', rough=.28, Metallic=.85); g.make('tframe', br); LV = bench + .03 + .20
-box((xt - W + .006, yt - D_ + .006, bench + .034), (xt + W - .006, yt + D_ - .006, LV), glass('water', '#f3dfa0', .30), 0)
+box((xt - W + .006, yt - D_ + .006, bench + .034), (xt + W - .006, yt + D_ - .006, LV), WT, 0)
 g = Bag(); N_ = 1300
 for i in range(N_): x_, y_ = R.uniform(-W + .012, W - .012), R.uniform(-D_ + .012, D_ - .012); g.ball((x_, y_, R.uniform(-.004, .008)), R.uniform(.007, .016), 0, 8, .35, (1, 1, .6))
 fe = g.make('skin', green); fe.location = (xt, yt, LV); anim(fe, lambda t: dict(scale=(1, 1, .02 + .98 * ss(30.75, 31.45, t))))
@@ -76,7 +77,7 @@ for r_ in range(4):
         o = parent([copy(k_, k_.location) for k_ in B1.children]); [setattr(k_, 'parent', o) for k_ in o.children]
         for k_ in o.children:
             if k_.name.startswith('liq'): k_.scale.z = .85
-        x_, z_ = -.62 + c_ * .155, bench + .13 * r_ + .16; t0 = 29.22 + r_ * .16 + abs(c_ - 4) * .05; anim(o, lambda t: dict(location=(x_, .02 + .03 * r_, z_ + .012 * math.sin(t * 3 + c_)), scale=(max(.001, pop(t, t0, .3) * (1 - ss(30.38, 30.6, t))),) * 3))
+        x_, z_ = -.62 + c_ * .155, bench + .13 * r_ + .16; t0 = 29.22 + r_ * .16 + abs(c_ - 4) * .05; anim(o, lambda t: dict(location=(x_, .02 + .03 * r_, z_ + .012 * math.sin(t * 3 + c_)), scale=(max(.001, pop(t, t0, .3) * 1.25 * (1 - ss(30.38, 30.6, t))),) * 3))
 def only(objs, fn):
     for o in objs:
         for q in [o] + list(o.children): anim(q, lambda t: dict(hide=not fn(t)))
@@ -102,7 +103,7 @@ S_ = sun((.45, .75, -.75), 2.6, (1, .95, .86), 3); bg = flat_world('#bfe0e6', .6
 for f in frames_(): t = f / 30; n_ = NIGHT(t); S_.energy = 2.6 * (1 - .93 * n_); S_.keyframe_insert('energy', frame=f); bg.inputs[1].default_value = .6 - .47 * n_; bg.inputs[1].keyframe_insert('default_value', frame=f); LA.energy = 26 * n_; LA.keyframe_insert('energy', frame=f)
 F_ = (0, .42, 1.50)
 camera([
- (13.75, (-.30, -.10, 1.18), .20, 24, 12, 'move'), (14.42, (-.17, -.06, 1.10), .42, 14, 10, 'move'), (15.05, (-.06, .15, 1.28), .80, 5, 6, 'hold'), (16.6, (-.06, .15, 1.28), .72, 5, 2, 'hold'),
+ (13.75, (-.30, -.10, 1.18), .20, 24, 12, 'move'), (14.42, (-.19, -.10, 1.05), .36, 13, 10, 'move'), (15.05, (-.06, .15, 1.28), .80, 5, 6, 'hold'), (16.6, (-.06, .15, 1.28), .72, 5, 2, 'hold'),
  (20.6, (xs + .02, -.12, bench + .23), .30, 10, 14, 'hold'), (21.45, (xs + .02, -.12, bench + .23), .285, 10, 10, 'move'), (22.0, (xs + .20, -.12, bench + .20), .34, 8, -4, 'hold'), (22.9, (xs + .22, -.12, bench + .17), .30, 8, -8, 'move'), (23.45, (-.08, .20, 1.42), .66, 4, 6, 'hold'), (25, (-.08, .20, 1.42), .62, 4, 2, 'hold'),
  (27.0, (.02, .15, 1.22), .78, 6, 10, 'hold'), (28.6, (.02, .15, 1.26), .70, 5, 4, 'move'), (29.35, (0, .10, 1.27), 1.36, 6, 0, 'hold'), (30.42, (0, .10, 1.27), 1.30, 6, -2, 'move'), (31.0, (xt, yt, bench + .20), .62, 13, -4, 'hold'), (31.7, (xt, yt, bench + .20), .58, 11, 0, 'move'), (32.6, (xt - .04, yt, bench + .19), .40, -5, 8, 'hold'), (33.15, (xt - .02, yt, bench + .18), .40, -3, 8, 'move'), (33.62, (xt + W + .03, yt, bench + .09), .30, 9, 4, 'hold'), (35.2, (xt + W + .05, yt, bench + .08), .26, 9, -2, 'hold')],
  fill=lambda t: 1.0 - .78 * NIGHT(t), lift=.10)

@@ -98,13 +98,13 @@ def mat(name, c0, c1=None, scale=5, rough=.6, stretch=None, bmp=0, glow=0, **kw)
     return m
 
 
-def photo(name, tex, size=1.0, rough=.75, tint=None, depth=.004):
+def photo(name, tex, size=1.0, rough=.75, tint=None, depth=.004, gain=1.75):
     """Real surface (Poly Haven, already in the project), projected in metres on every side."""
     m, b = raw(name, Roughness=rough); N, L = m.node_tree.nodes, m.node_tree.links; tc, mp = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; L.new(tc.outputs['Object'], mp.inputs[0]); outs = []
     for k in ('diff', 'nor'):
         t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(PH, 'tex', f'{tex}_{k}.jpg'), check_existing=True); t.projection = 'BOX'; t.projection_blend = .2; L.new(mp.outputs[0], t.inputs[0]); outs.append(t)
         if k == 'nor': t.image.colorspace_settings.name = 'Non-Color'
-    c = outs[0].outputs[0]
+    hs = N.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value = gain; hs.inputs['Saturation'].default_value = .95; L.new(outs[0].outputs[0], hs.inputs['Color']); c = hs.outputs[0]
     if tint: x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; L.new(c, x.inputs[6]); x.inputs[7].default_value = rgb(tint); c = x.outputs[2]
     L.new(c, b.inputs['Base Color']); g = N.new('ShaderNodeRGBToBW'); L.new(outs[0].outputs[0], g.inputs[0]); bump(b, E(g.outputs[0]), depth); return m
 
@@ -116,7 +116,7 @@ def glass(name='glass', tint='#e8f6f4', alpha=.16):
 
 
 def picture(name, file, rough=.6):
-    m, b = raw(name, Roughness=rough); t = E.nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(LAB, file + '.png')); t.extension = 'EXTEND'; E.nt.links.new(t.outputs[0], b.inputs['Base Color']); return m
+    m, b = raw(name, Roughness=rough); t = E.nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(LAB, file if '.' in file else file + '.png')); t.extension = 'EXTEND'; E.nt.links.new(t.outputs[0], b.inputs['Base Color']); return m
 
 
 # ---------- shapes
@@ -278,7 +278,7 @@ def camera(keys, fov=40, dof=None, lift=.10, fill=1.0, fillc=(1, .97, .93)):
     for f in frames_():
         look, pos, dist, up, D = at(f / 30); rt = (-D).cross(up).normalized(); q = Matrix((rt, up, D)).transposed().to_quaternion()
         if prev and q.dot(prev) < 0: q = -q
-        prev = q.copy(); o.rotation_mode = fo.rotation_mode = 'QUATERNION'; o.location = pos; o.rotation_quaternion = q; fo.location = pos - rt * dist * .28 + up * dist * .24; fo.rotation_quaternion = q; L.size = dist * .4; L.energy = 5.0 * dist * dist * (fill(f / 30) if callable(fill) else fill)
+        prev = q.copy(); o.rotation_mode = fo.rotation_mode = 'QUATERNION'; o.location = pos; o.rotation_quaternion = q; fo.location = pos - rt * dist * .28 + up * dist * .24; fo.rotation_quaternion = q; L.size = dist * .4; L.energy = 6.6 * dist * dist * (fill(f / 30) if callable(fill) else fill)
         for ob in (o, fo):
             for z in ('location', 'rotation_quaternion'): ob.keyframe_insert(z, frame=f)
         L.keyframe_insert('size', frame=f); L.keyframe_insert('energy', frame=f)
