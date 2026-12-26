@@ -6,7 +6,7 @@ Runs by itself after every render (job `qa` in render.yml); for a finished run: 
 one storyteller, no quotes, no questions, no commands; everything already done (no future tense); first word aap; no shouting; problem and solution in full sentences.
 
 ## 2. The plan of every frame (`src/engine/check/qa_plan.ts`)
-every spoken word has its subtitle, in order; one lime keyword, at most 6 words at once; set and people change scene on the same frame; the camera never flies through a person and never goes under the ground; subtitle over the hero's face, head cut at the top, nobody in the picture: listed; the final result is not in the picture before its word; each step works before it fails, and fails only on its word.
+every spoken word has its subtitle, in order; one lime keyword, at most 6 words at once; set and people change scene on the same frame; the camera never flies through a person and never goes under the ground; subtitle over the hero's face, head cut at the top, nobody in the picture: listed; the final result is not in the picture before its word; each step works before it fails, and fails only on its word; the thing a shot is about is in the picture and never under the subtitle (story list `QA.things`).
 
 ## 3. The picture of every frame (`qa_video.py`)
 size, 30 fps, BT.709, sound -14 LUFS; no black patch, almost-black, blown-out or frozen picture; no one-frame flash; the lime keyword really is on the picture whenever it is spoken and never touches the side; grey, soft or plain empty areas (missing detail) are listed.
@@ -18,4 +18,6 @@ size, 30 fps, BT.709, sound -14 LUFS; no black patch, almost-black, blown-out or
 - light: sun or lamps make sense, shadows under everybody, night is still readable
 - the picture shows what the words say, at that moment
 - nothing hints at the final result early
+- no coloured glow or object over a face or body (poison, light, blanket)
+- props held in the hand leave with the hand, nothing hangs in the air
 - the last frame leads back into the first
