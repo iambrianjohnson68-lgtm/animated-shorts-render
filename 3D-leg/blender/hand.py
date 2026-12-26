@@ -185,7 +185,7 @@ def build_hand():
     m, b = material('skin', Roughness=.46, Subsurface_Weight=.12, Subsurface_Scale=.25)
     b.inputs['Subsurface Radius'].default_value = (1, .35, .2)
     x, y, z = xyz(); u, v = (z - .06) * S - y * C, y * S + (z - .06) * C
-    n1, n2, pores = noise_tex(.9), noise_tex(6, 8), noise_tex(26, 3)
+    n1, n2, pores = noise_tex(.9), noise_tex(6, 8), noise_tex(38, 3)
     col = mixc((n1 * .7 + n2 * .3).step(.35, .68), '#a8694a', '#c98f69')
     # knuckles and finger ends are a little redder and darker
     knuck = sum((((x - k) * (x - k)) * -2.2).exp() for k in (2.55, 5.1)) * y.step(3, 0)
@@ -197,19 +197,25 @@ def build_hand():
     sp = value('spread', SPREAD)
     front = (d + n1 * 2.2 - 1.1).step(sp, sp * .72 - .25)
     near = d.step(2.6, .5)
-    ill = front * E.op('MAXIMUM', near * .8, streak.step(.47, .62) * .95)
-    col = mixc(ill, col, '#a80f1c')
+    thin = noise_tex(1.0, 2, (.16, .75, .75))
+    lines = E.op('ABSOLUTE', thin - .5).step(.030, .008)
+    ill = front * E.op('MAXIMUM', near * .75, streak.step(.40, .72) * .50)
+    col = mixc(ill, col, '#b5202a')
+    col = mixc(front * lines * .8, col, '#7c0a1e')
     # the cut itself
     w = E.op('SQRT', ((x - WOUND.x) / .62) * ((x - WOUND.x) / .62) + ((v - .63 + (n2 - .5) * .10) / .085) * ((v - .63 + (n2 - .5) * .10) / .085))
     cut = w.step(1.0, .72) * u.gt(.1) * E.op('LESS_THAN', x, 3.2)
     col = mixc(w.step(1.9, 1.0) * u.gt(.1) * E.op('LESS_THAN', x, 3.4) * .7, col, '#d8564e')
-    col = mixc(cut, col, '#5e0207')
+    col = mixc(cut, col, mixc(n2.step(.4, .6), '#6e0204', '#c20a0a'))
     L = m.node_tree.links; L.new(col, b.inputs['Base Color'])
-    L.new((.46 - cut * .34).o, b.inputs['Roughness'])
+    L.new((.46 - cut * .20).o, b.inputs['Roughness'])
     crease = sum((((x - k) * (x - k)) * -260).exp() for k in (2.35, 2.55, 2.74, 4.9, 5.12, 5.33)) * z.step(.0, .5) * y.step(1.0, .6)
-    bump(b, n2 * .35 + pores * .12 - crease * .5 - cut * 1.6, .09)
+    bump(b, n2 * .16 + pores * .12 - crease * .5 - cut * 1.6, .09)
     oval(m, b, 1.0)
     o.data.materials.append(m)
+
+    m, b = material('blood', Roughness=.08); b.inputs['Base Color'].default_value = rgb('#9c0306'); b.inputs['Coat Weight'].default_value = 1
+    link(tube([(WOUND.x - .16, WOUND.y - .02, WOUND.z, .10), (WOUND.x + .02, WOUND.y - .05, WOUND.z - .01, .135), (WOUND.x + .12, WOUND.y - .05, WOUND.z - .01, .11)], 24, .03), 'drop', m)
 
     # inside: fat, muscle, bones, vessels
     shrink = lambda k: [(p[0], p[1], p[2], p[3] - k) for p in idx[:7]]
@@ -237,8 +243,8 @@ def build_hand():
         for i in range(nu + 1):
             for j in range(nv + 1):
                 p, q = i / nu * 2 - 1, j / nv * 2 - 1
-                w2 = 1 - .30 * max(0, -p) ** 3 - .22 * max(0, p) ** 4
-                an = q * 1.0 * w2; lift = .035 - .06 * max(abs(q) ** 6, max(0, p) ** 6)
+                w2 = (1 - min(1, abs(p)) ** 3.2) ** (1 / 3.2)
+                an = q * .82 * w2; lift = .03 - .05 * max(abs(q) ** 8, max(0, p) ** 8)
                 vs.append((tx + .12 + p * .56, ty + math.sin(an) * (r + lift), tz + math.cos(an) * (r + lift) - .10 * max(0, -p) ** 2))
         for i in range(nu):
             for j in range(nv): a = i * (nv + 1) + j; fs.append((a, a + 1, a + nv + 2, a + nv + 1))
@@ -293,9 +299,11 @@ def build_set():
     fs = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
     me = bpy.data.meshes.new('sheet'); me.from_pydata(vs, [], fs)
     m, b = material('sheet', Roughness=.85); b.inputs['Sheen Weight'].default_value = .2
-    weave = noise_tex(1.0, 2, (34, 5, 5)) + noise_tex(1.0, 2, (5, 34, 5)); x, y, z = xyz()
+    weave = noise_tex(1.0, 2, (22, 6, 6)) + noise_tex(1.0, 2, (6, 22, 6)); x, y, z = xyz()
     stripe = E.op('LESS_THAN', E.op('PINGPONG', y + 1.2, 3.2), .28)
-    E.nt.links.new(mixc(stripe, '#e9edf0', '#7fa9c9'), b.inputs['Base Color']); bump(b, weave, .035)
+    cross = E.op('LESS_THAN', E.op('PINGPONG', x + 1.0, 3.2), .28); wide = E.op('LESS_THAN', E.op('PINGPONG', y - 2.0, 6.4), 1.1)
+    col = mixc(wide * .55, '#b9c4c9', '#8fb7b4'); col = mixc(cross * .55, col, '#4f86a8'); col = mixc(stripe * .8, col, '#3f78a0')
+    E.nt.links.new(col, b.inputs['Base Color']); bump(b, weave, .018)
     link(me, 'sheet', m)
     m, b = material('sleeve', Roughness=.8); x, y, z = xyz()
     st = E.op('LESS_THAN', E.op('PINGPONG', x, .8), .17); weave = noise_tex(1.0, 2, (30, 6, 6))
@@ -310,8 +318,8 @@ def build_set():
 
 # ---------- camera and light
 KEYS = [  # time, look-at, picture width in cm, height angle, side angle (towards the finger tip)
-    (4.03, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.9, .05, .0), 5.6, 35, 3),
-    (7.95, (3.0, .05, .0), 4.7, 35, -3), (8.85, (11.6, 1.6, .3), 23.0, 33, 14), (9.95, (12.4, 1.6, .3), 24.5, 34, 9)]
+    (4.03, (6.6, 1.2, .2), 17.0, 27, 26), (4.55, (6.2, 1.0, .2), 16.0, 28, 23), (5.65, (2.45, .05, -.25), 5.9, 35, 3),
+    (7.95, (2.6, .05, -.2), 5.0, 35, -3), (8.85, (10.4, 1.2, -.8), 25.0, 34, 16), (9.95, (10.8, 1.2, -.8), 26.0, 35, 11)]
 
 
 def cam_at(t):
