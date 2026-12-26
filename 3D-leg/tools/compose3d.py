@@ -16,7 +16,7 @@ if MEM.exists():
             q = s0 + (s1 - s0) * (f - f0) / (f1 - f0); i = min(int(q), s1 - 1); g = rd(i) * (1 - q + i) + rd(i + 1) * (q - i); h_, w_ = g.shape[:2]; y, x = np.mgrid[0:h_, 0:w_]
             lum = (g @ np.array([.2126, .7152, .0722], np.float32))[..., None]; g = (lum + (g - lum) * .55) * np.array([1.03, 1.0, .93], np.float32); edge = np.clip((np.hypot((x / w_ - .5) * 1.15, (y / h_ - .42) * 1.0) - .36) / .34, 0, 1)[..., None] ** 1.5; g = g + (np.array([.97, .94, .86], np.float32) - g) * edge * .8
             k = s_((f - f0 + 1) / fi) * s_((f1 + 1 - f) / fo); new[f] = rd(f) * (1 - k) + g * k
-        for f, p in new.items(): Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{fr}/{f:05d}.jpg', quality=96, subsampling=2)   # same kind of JPEG as Blender writes: a change in the middle makes ffmpeg drop frames
+        for f, p in new.items(): Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{fr}/{f:05d}.jpg', quality=96, subsampling=2, dpi=(72, 72))   # same kind of JPEG as Blender writes: a change in the middle makes ffmpeg drop frames
 need = [int(x) for x in st.split(',')] if st else list(range(a, b + 1)); miss = [f for f in need if not os.path.exists(f'{fr}/{f:05d}.jpg') or f not in C]; assert not miss, f'missing {miss[:9]}'
 for f in need: os.replace(C[f], f'capn/{f:05d}.png')
 if st:
