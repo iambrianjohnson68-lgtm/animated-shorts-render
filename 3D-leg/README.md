@@ -35,6 +35,11 @@ Rule from the story side: the word and the label "penicillin" stay out of the pi
 ## Scenes so far
 - `opening.py` = 0.0-9.9 s: `garden.py` (thorn, cut) dissolved on the finger into `hand.py` (hospital bed, fever, x-ray, infection).
 
+## Subtitles, symbols and sound
+- Subtitles: `code/src/captions3d` (`lines.ts` = words above | KEY | words below | symbol, `icons.tsx` = the symbols). One huge lime word, white words stacked around it, a line symbol that draws itself. They end at y 1244 of 1920 (safe area), so shots keep the action above about 42 % of the height.
+- Sound: `sound/<film>.json` (second, sound, gain), mixed by `tools/mix3d.py` with the voice and a soft minor-key bed. No downloads.
+- Film: `3D-leg/tools/film3d.sh <outdir> <render3d run,run,...> 0-298 [stills]`; later runs replace frames of earlier ones. Changing words, symbols or sound needs no new 3D render. Frames stay on GitHub for 3 days.
+
 ## Working
 - Scene = one Python file in `blender/`. Check it with Blender `-b --factory-startup -P blender/hand.py -- build` (geometry only).
 - Frames: commit, push, then `3D-leg/tools/run3d.sh <outdir> 121-298 50 32 20` (a range also gives `shot.mp4` with voice and captions).
