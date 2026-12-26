@@ -1,0 +1,21 @@
+{
+  "ramesh": {
+    "macro": {"gender": 1.0, "age": 0.58, "muscle": 0.55, "weight": 0.52, "proportions": 0.6, "height": 0.5, "race": {"caucasian": 0.55, "asian": 0.15, "african": 0.30}},
+    "shape": {"l-eye-scale-incr": 0.25, "r-eye-scale-incr": 0.25, "head-oval": 0.3, "nose-hump-incr": 0.25},
+    "skin": "skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png",
+    "tint": [0.80, 0.62, 0.50], "gamma": 1.35,
+    "parts": [["Eyes", "eyes", "high-poly.mhclo"], ["Eyelashes", "eyelashes", "eyelashes01.mhclo"], ["Eyebrows", "eyebrows", "eyebrow008.mhclo"], ["Teeth", "teeth", "teeth_base.mhclo"], ["Tongue", "tongue", "tongue01.mhclo"],
+              ["Hair", "hair", "short04.mhclo"], ["Clothes", "clothes", "toigo_fisherman_sweater.mhclo"], ["Clothes", "clothes", "toigo_wool_pants.mhclo"]],
+    "looks": {
+      "high-poly": {"image": "eyes/materials/brown_eye.png", "alpha": true, "Roughness": 0.08},
+      "eyelashes01": {"image": "eyelashes01.png", "alpha": true, "tint": "#1a1210", "Roughness": 0.5},
+      "eyebrow008": {"image": "eyebrow008.png", "alpha": true, "tint": "#2a1c16", "Roughness": 0.6},
+      "teeth_base": {"image": "teeth.png", "Roughness": 0.2},
+      "tongue01": {"image": "tongue01_diffuse.png", "Roughness": 0.3},
+      "short04": {"image": "short04_diffuse.png", "alpha": true, "tint": "#6a5a52", "Roughness": 0.42, "size": 2048},
+      "toigo_fisherman_sweater": {"image": "shirt-knit.png", "normal": "shirt-knit-NORM.png", "Roughness": 0.9, "size": 2048},
+      "toigo_wool_pants": {"image": "Pants_wool.png", "tint": "#c9b8a0", "Roughness": 0.85}
+    },
+    "moustache": {"width": 0.062, "strands": 1500, "colour": "#140d0b"}
+  }
+}

@@ -1,0 +1,138 @@
+"""Build one 3D person with MPFB (free, CC0 body and clothes) and save people/<name>.blend. Geometry only, never renders.
+    BLENDER_USER_RESOURCES=3D-leg/assets/bl_user blender -b -P 3D-leg/people/make.py -- ramesh
+The render machines only open the .blend: they need neither MPFB nor the asset packs. Units: metres, front = -Y."""
+import json, math, os, random, sys
+import bpy
+from mathutils import Vector
+from bl_ext.user_default.mpfb.services.humanservice import HumanService as H
+from bl_ext.user_default.mpfb.services.targetservice import TargetService as T
+from bl_ext.user_default.mpfb.services.faceservice import FaceService as F
+from bl_ext.user_default.mpfb.services.locationservice import LocationService as L
+from bl_ext.user_default.mpfb.services.assetservice import AssetService as A
+
+HERE = os.path.dirname(os.path.abspath(__file__)); NAME = sys.argv[sys.argv.index('--') + 1]; D = L.get_user_data()
+CAST = json.load(open(os.path.join(HERE, 'cast.json'), encoding='utf-8')); P = CAST[NAME]
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
+TEX = 2048
+WORK = 'C:/Users/Public/blend_out'; os.makedirs(WORK, exist_ok=True)      # neutral folder: .blend files remember full paths and this repo is public
+
+
+def img(path, size=TEX):
+    """Smaller copy of a texture, packed into the .blend (keeps the public file small)."""
+    i = bpy.data.images.load(path); w, h = i.size
+    if max(w, h) > size: i.scale(max(1, w * size // max(w, h)), max(1, h * size // max(w, h)))
+    alpha = i.channels == 4 and i.depth == 32; tmp = os.path.join(WORK, os.path.splitext(os.path.basename(path))[0] + ('.png' if alpha else '.jpg'))
+    s = bpy.context.scene.render.image_settings; s.file_format = 'PNG' if alpha else 'JPEG'; s.color_mode = 'RGBA' if alpha else 'RGB'; s.quality = 92
+    i.filepath_raw = tmp; i.file_format = 'PNG' if alpha else 'JPEG'; i.save()
+    n = bpy.data.images.load(tmp); n.name = os.path.basename(tmp); n.pack(); n.filepath = '//' + n.name; bpy.data.images.remove(i); return n
+
+
+def rgb(h):
+    h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return (*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1)
+
+
+def mat(ob, name, image=None, tint=None, alpha=False, normal=None, bright=1.0, **kw):
+    ob.data.materials.clear(); m = bpy.data.materials.new(name); m.use_nodes = True; ob.data.materials.append(m); N, K = m.node_tree.nodes, m.node_tree.links
+    b = N['Principled BSDF']
+    for k, v in kw.items(): b.inputs[k.replace('_', ' ')].default_value = v
+    out = None
+    if image:
+        t = N.new('ShaderNodeTexImage'); t.image = image; t.name = 'tex'; out = t.outputs[0]
+        if alpha: K.new(t.outputs[1], b.inputs['Alpha'])
+    if tint:
+        x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.name = 'tint'; x.inputs[0].default_value = 1; x.inputs[7].default_value = tint if isinstance(tint, tuple) else rgb(tint)
+        if out: K.new(out, x.inputs[6])
+        else: x.inputs[6].default_value = (1, 1, 1, 1)
+        out = x.outputs[2]
+    if out: K.new(out, b.inputs['Base Color'])
+    if normal:
+        t = N.new('ShaderNodeTexImage'); t.image = normal; t.image.colorspace_settings.name = 'Non-Color'; nm = N.new('ShaderNodeNormalMap'); nm.inputs[0].default_value = .8
+        K.new(t.outputs[0], nm.inputs[1]); K.new(nm.outputs[0], b.inputs['Normal'])
+    return m, b
+
+
+def find(sub, frag):
+    p = A.find_asset_absolute_path(frag, asset_subdir=sub); assert p, (sub, frag); return str(p)
+
+
+# ---------- body
+macro = T.get_default_macro_info_dict(); macro.update({k: v for k, v in P['macro'].items() if k != 'race'}); macro['race'].update(P['macro']['race'])
+body = H.create_human(macro_detail_dict=macro, feet_on_ground=True, scale=.1); body.name = NAME
+for t, v in P['shape'].items(): T.load_target(body, T.target_full_path(t), weight=v, name=t)
+T.bake_targets(body)
+rig = H.add_builtin_rig(body, 'default'); rig.name = NAME + '.rig'
+parts = {}
+for kind, sub, frag in P['parts']:
+    o = H.add_mhclo_asset(find(sub, frag), body, asset_type=kind, subdiv_levels=0, material_type='MAKESKIN'); o.name = f'{NAME}.{os.path.splitext(frag)[0]}'; parts[os.path.splitext(frag)[0]] = (o, os.path.dirname(find(sub, frag)))
+F.load_targets(body, load_microsoft_visemes=False, load_arkit_faceunits=True); F.interpolate_targets(body)
+
+# ---------- skin: light CC0 texture turned brown in the shader; "fever" and "pale" are knobs the shots can turn
+skin = img(os.path.join(D, P['skin']))
+m, b = mat(body, NAME + '.skin', skin, tint=tuple(P['tint']) + (1,), Roughness=.47, Subsurface_Weight=.10, Subsurface_Scale=.004)
+b.inputs['Subsurface Radius'].default_value = (1, .35, .2)
+N, K = m.node_tree.nodes, m.node_tree.links
+g = N.new('ShaderNodeGamma'); g.inputs[1].default_value = P.get('gamma', 1.25); K.new(N['tex'].outputs[0], g.inputs[0]); K.new(g.outputs[0], N['tint'].inputs[6])
+def knob(name, colour, amount):
+    global col
+    v = N.new('ShaderNodeValue'); v.name = name; v.outputs[0].default_value = 0
+    x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY' if name == 'fever' else 'MIX'; mu = N.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = amount
+    K.new(v.outputs[0], mu.inputs[0]); K.new(mu.outputs[0], x.inputs[0]); K.new(col, x.inputs[6]); x.inputs[7].default_value = rgb(colour); col = x.outputs[2]
+col = N['tint'].outputs[2]; knob('pale', '#b79f86', .55); knob('fever', '#ff8f7a', .8); K.new(col, b.inputs['Base Color'])
+tc, nz, bp = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeTexNoise'), N.new('ShaderNodeBump')
+nz.inputs['Scale'].default_value = 420; nz.inputs['Detail'].default_value = 3; bp.inputs['Distance'].default_value = .0004; bp.inputs['Strength'].default_value = .35
+K.new(tc.outputs['Object'], nz.inputs['Vector']); K.new(nz.outputs[0], bp.inputs['Height']); K.new(bp.outputs[0], b.inputs['Normal'])
+
+for frag, look in P['looks'].items():
+    o, d = parts[frag]; look = dict(look); im = look.pop('image', None); nm = look.pop('normal', None)
+    i = img(im if os.path.isabs(im) else os.path.join(D if '/' in im else d, im), look.pop('size', 1024)) if im else None
+    n = img(os.path.join(d, nm), 1024) if nm else None
+    mat(o, o.name, i, normal=n, **look)
+
+for o in [body] + [q[0] for q in parts.values()]:
+    for md in [x for x in o.modifiers if x.type == 'SUBSURF']: o.modifiers.remove(md)
+    s = o.modifiers.new('smooth', 'SUBSURF'); s.levels = 0; s.render_levels = 1
+    o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+
+# ---------- moustache: short strands grown from the skin between nose and lip
+if 'moustache' in P:
+    q = P['moustache']; R = random.Random(5); dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg)
+    bone = lambda n: rig.data.bones[n].head_local.copy()
+    lip, cl, cr = bone('oris05'), bone('oris03.L'), bone('oris03.R'); print('LIP', lip, cl, cr, 'EYE', bone('eye.L'), 'HEAD', bone('head'), rig.data.bones['head'].tail_local)
+    hit = lambda x, z: ev.ray_cast(Vector((x, lip.y - .12, z)), Vector((0, 1, 0)))
+    prof = [(z, hit(0, z)[1].y) for z in [lip.z + .001 * k for k in range(-8, 36)] if hit(0, z)[0]]
+    tip = min(prof, key=lambda a: a[1])[0]; base = min((a for a in prof if lip.z - .004 < a[0] < tip), key=lambda a: -a[1])[0]
+    print('NOSE tip %.4f, deepest point under it %.4f, lip %.4f' % (tip, base, lip.z))
+    vs, fs = [], []; W, top = q['width'] / 2, base + .003
+    for _ in range(q['strands']):
+        x = R.uniform(-1, 1); s = abs(x); z = top - .010 * s ** 1.6 - R.uniform(0, .0075 * (1 - .45 * s)); ok, p, n, _i = hit(x * W, z)
+        if not ok: continue
+        side = 1 if x > 0 else -1; d = (Vector((side * (.25 + .95 * s), 0, -.95 + .35 * s)) + n * .35 + Vector([R.gauss(0, .12) for _ in range(3)])).normalized()
+        ln, r = R.uniform(.007, .0105) * (1 - .25 * s), .00016; a, prev = d.cross(n).normalized(), None
+        for k in range(4):
+            t = k / 3; c = p - n * .0005 + d * ln * t + n * .0016 * math.sin(t * math.pi * .7) - n * .0012 * t * t; rr = r * (1 - .75 * t); i0 = len(vs)
+            c2 = a.cross(d); vs += [c + a * rr, c - a * rr * .5 + c2 * rr * .87, c - a * rr * .5 - c2 * rr * .87]
+            if k: fs += [(i0 - 3 + j, i0 - 3 + (j + 1) % 3, i0 + (j + 1) % 3, i0 + j) for j in range(3)]
+    me = bpy.data.meshes.new('moustache'); me.from_pydata([tuple(v) for v in vs], [], fs); o = bpy.data.objects.new(NAME + '.moustache', me); bpy.context.collection.objects.link(o)
+    mat(o, o.name, tint=q['colour'], Roughness=.38); o.parent = rig; vg = o.vertex_groups.new(name='head'); vg.add(range(len(vs)), 1, 'REPLACE'); a = o.modifiers.new('arm', 'ARMATURE'); a.object = rig
+
+for i in list(bpy.data.images):
+    if i.users == 0: bpy.data.images.remove(i)
+bpy.ops.outliner.orphans_purge(do_recursive=True)
+col_ = bpy.data.collections.new(NAME); bpy.context.scene.collection.children.link(col_)
+for o in list(bpy.data.objects):
+    for c in list(o.users_collection): c.objects.unlink(o)
+    col_.objects.link(o)
+out = os.path.join(HERE, NAME + '.blend'); bpy.context.preferences.filepaths.save_version = 0
+for x in list(bpy.data.texts): bpy.data.texts.remove(x)
+bpy.context.scene.render.filepath = '//'
+raw, work = WORK + '/raw.blend', WORK + '/' + NAME + '.blend'
+# only the person, no windows or settings: those carry the user's folders
+bpy.data.libraries.write(raw, {col_}, path_remap='NONE', fake_user=True, compress=False)
+low = open(raw, 'rb').read().lower(); me_ = os.path.basename(os.path.expanduser('~')).lower().encode()
+hits = [low[max(0, k - 60):k + 60] for w_ in (me_, b'users\\\\') for k in [low.find(w_)] if k >= 0 and b'public' not in low[k:k + 20]]; print('PRIVACY', 'clean' if not hits else hits)
+assert not hits, 'personal path inside the file'
+bpy.data.libraries.write(work, {col_}, path_remap='NONE', fake_user=True, compress=True); os.remove(raw)
+import shutil; shutil.copyfile(work, out)
+print('MADE', out.split('3D-leg')[-1], '%.1f MB' % (os.path.getsize(out) / 1e6), [(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '') for o in col_.objects])
+print('KEYS', len(body.data.shape_keys.key_blocks), 'IMAGES', [(i.name, tuple(i.size), i.packed_file is not None) for i in bpy.data.images])
