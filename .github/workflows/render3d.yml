@@ -9,6 +9,7 @@ on:
       shards: {description: "parallel machines (1-20)", default: "6"}
       pct: {description: "size in percent of 1080x1920", default: "50"}
       samples: {description: "Cycles samples", default: "32"}
+      time: {description: "optional: film in 3D-leg/retime whose clock the frame numbers follow", default: ""}
       from: {description: "optional: run id whose frames are kept, only `frames` are replaced", default: ""}
       span: {description: "with from: the whole range, e.g. 0-298", default: ""}
 permissions: {contents: read, actions: read}
@@ -33,9 +34,9 @@ jobs:
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     strategy: {fail-fast: false, matrix: {f: "${{ fromJSON(needs.plan.outputs.m) }}"}}
-    env: {F: "${{ matrix.f }}", SHOT: "${{ inputs.shot }}", PCT: "${{ inputs.pct }}", SPP: "${{ inputs.samples }}"}
+    env: {F: "${{ matrix.f }}", SHOT: "${{ inputs.shot }}", PCT: "${{ inputs.pct }}", SPP: "${{ inputs.samples }}", TIME: "${{ inputs.time }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4

@@ -3,6 +3,12 @@ import os, re, subprocess, sys
 from pathlib import Path
 fr, cap, span, mix, out = sys.argv[1:6]; st = sys.argv[6] if len(sys.argv) > 6 else ''; a, b = map(int, span.split('-')); os.makedirs(out, exist_ok=True); run = lambda *x: subprocess.run(x, check=True)
 C = {int(re.findall(r'\d+', p.stem)[-1]): p for p in Path(cap).glob('*.png')}; os.makedirs('capn', exist_ok=True)
+# half-size check: old frames play on the clock of a new voice (3D-leg/retime/<film>.json); the final film is rendered on that clock and needs no REMAP
+if os.environ.get('REMAP') == '1':
+    import json, shutil
+    M = json.load(open(f"3D-leg/retime/{os.environ['FILM']}.json"))['scene_frame']; os.makedirs('frames_new', exist_ok=True)
+    for n, q in enumerate(M): shutil.copy(f'{fr}/{round(q):05d}.jpg', f'frames_new/{n:05d}.jpg')
+    fr = 'frames_new'
 # a memory: frames of an earlier scene come back, softer and paler, over later ones (3D-leg/memory/<film>.json)
 MEM = Path('3D-leg/memory') / f"{os.environ.get('FILM', '')}.json"
 if MEM.exists():

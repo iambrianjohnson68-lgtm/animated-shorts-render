@@ -452,6 +452,6 @@ if ARGS[0] == 'render':
     r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, pct
     sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = 0
     r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 96
-    for f in map(int, frames.split(',')):
-        t = time.time(); sc.frame_set(f); r.filepath = os.path.join(out, f'{f:05d}.jpg'); bpy.ops.render.render(write_still=True)
+    for q in frames.split(','):
+        f = float(q); t = time.time(); sc.frame_set(math.floor(f), subframe=f % 1); r.filepath = os.path.join(out, f'{int(f):05d}.jpg' if f % 1 == 0 else f'{q}.jpg'); bpy.ops.render.render(write_still=True)
         print(f'FRAME {f} {time.time() - t:.1f}s', flush=True)

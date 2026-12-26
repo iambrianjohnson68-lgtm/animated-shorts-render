@@ -1,1 +1,1 @@
-{"extends": "../../tsconfig.json", "compilerOptions": {"paths": {"@story/*": ["../videos/11_penicillin/*"]}, "noEmit": true, "resolveJsonModule": true}, "include": ["./*.ts", "./*.tsx"]}
+{"extends": "../../tsconfig.json", "compilerOptions": {"paths": {"@story/*": ["../videos/11_penicillin_3d/*"]}, "noEmit": true, "resolveJsonModule": true}, "include": ["./*.ts", "./*.tsx"]}

@@ -115,5 +115,5 @@ def frames(args):
     import time
     if args[0] != 'render': return
     cycles(int(args[3]), int(args[2])); os.makedirs(args[4], exist_ok=True)
-    for f in map(int, args[1].split(',')):
-        t = time.time(); sc.frame_set(f); sc.render.filepath = os.path.join(os.path.abspath(args[4]), f'{f:05d}.jpg'); bpy.ops.render.render(write_still=True); print(f'FRAME {f} {time.time() - t:.1f}s', flush=True)
+    for q in args[1].split(','):                                         # 440 or 440.375: a moment between two frames
+        f = float(q); t = time.time(); sc.frame_set(math.floor(f), subframe=f % 1); sc.render.filepath = os.path.join(os.path.abspath(args[4]), f'{int(f):05d}.jpg' if f % 1 == 0 else f'{q}.jpg'); bpy.ops.render.render(write_still=True); print(f'FRAME {f} {time.time() - t:.1f}s', flush=True)

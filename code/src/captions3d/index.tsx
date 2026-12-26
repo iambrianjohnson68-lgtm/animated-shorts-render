@@ -1,5 +1,5 @@
 // Transparent subtitle layer for the 3D films, laid over the Blender frames by 3D-leg/tools/compose3d.py. No three.js here, so it renders fast.
-//   VIDEO=11_penicillin npx remotion render src/captions3d/index.tsx Cap out/cap --sequence --image-format=png --frames=0-298 --scale=0.5
+//   VIDEO=11_penicillin_3d npx remotion render src/captions3d/index.tsx Cap out/cap --sequence --image-format=png --frames=0-298 --scale=0.5
 import React from 'react';
 import {AbsoluteFill, Composition, continueRender, delayRender, registerRoot, useCurrentFrame} from 'remotion';
 import {WORDS, OLD_TOTAL} from '@story/timeline';
@@ -11,9 +11,12 @@ const LIME = '#d6fe50', cl = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b
 const norm = (s: string) => s.replace(/[\s,।~"“”]/g, '').normalize('NFC');
 type W = {t: string; s: number; lime?: boolean}; type L = {top: W[]; key: W[]; bot: W[]; icon: string; right: boolean; s: number; e: number; ks: number};
 // give every written word the time of the spoken one, and stop if they differ
-const SHOW: Record<string, string> = {'तेईस': '23'};
-let n = 0; const take = (txt: string): W[] => txt.split(' ').filter(Boolean).map((w) => { const v = WORDS[n++]; if (!v || norm(v[0]) !== norm(w)) throw new Error(`subtitle "${w}" but the voice says "${v?.[0]}" (word ${n})`); return {t: SHOW[w] ?? w.replace(/~/g, ''), s: v[1], lime: w.includes('~')}; });
-const TL: L[] = LINES['11_penicillin'].map((l: Line) => { const top = take(l[0]), key = take(l[1]), bot = take(l[2]), all = [...top, ...key, ...bot]; return {top, key, bot, icon: l[3], right: l[4] === 1, s: all[0].s, e: WORDS[n - 1][2], ks: key[0].s}; }).map((o, i, a) => ({...o, e: Math.min(o.e + 0.45, a[i + 1] ? a[i + 1].s - 0.02 : 1e9)}))
+// English words that everybody says stand in English letters: capitals as the key word, small in the running text
+const SHOW: Record<string, string> = {'तेईस': '23', 'बैक्टीरिया': 'bacteria', 'बॉडी': 'body', 'फंगस': 'fungus', 'यूरिन': 'urine', 'टैंकों': 'tanks', 'टैंक': 'tank', 'टेस्ट': 'test', 'पावरफुल': 'powerful', 'मार्केट': 'market', 'वर्ल्ड': 'world', 'वॉर': 'war', 'बॉर्डर': 'border', 'इन्फेक्शन': 'infection', 'डोज़': 'dose', 'पेनिसिलिन': 'penicillin'};
+for (const k of Object.keys(SHOW)) SHOW[k.normalize('NFC')] = SHOW[k];
+const up = (ws: W[]) => ws.map((w) => ({...w, t: w.t.toUpperCase()}));
+let n = 0; const take = (txt: string): W[] => txt.split(' ').filter(Boolean).map((w) => { const v = WORDS[n++]; if (!v || norm(v[0]) !== norm(w)) throw new Error(`subtitle "${w}" but the voice says "${v?.[0]}" (word ${n})`); return {t: SHOW[w.replace(/~/g, '').normalize('NFC')] ?? w.replace(/~/g, ''), s: v[1], lime: w.includes('~')}; });
+const TL: L[] = LINES['11_penicillin_3d'].map((l: Line) => { const top = take(l[0]), key = up(take(l[1])), bot = take(l[2]), all = [...top, ...key, ...bot]; return {top, key, bot, icon: l[3], right: l[4] === 1, s: all[0].s, e: WORDS[n - 1][2], ks: key[0].s}; }).map((o, i, a) => ({...o, e: Math.min(o.e + 0.45, a[i + 1] ? a[i + 1].s - 0.02 : 1e9)}))
   // a short last word ("में", "से") comes early enough to be read before the line leaves
   .map((o) => ({...o, bot: o.bot.map((w, j) => ({...w, s: Math.max(o.ks + 0.1, Math.min(w.s, o.e - 0.4 - 0.1 * (o.bot.length - 1 - j)))}))}));
 // real width of a text at 100 px, measured with the loaded font

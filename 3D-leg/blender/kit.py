@@ -16,7 +16,7 @@ def init(a, b): X['a'], X['b'] = a, b; sc.frame_start, sc.frame_end = a, b; sc.r
 def frames_(pad=1):
     """Only the frames this machine renders and their neighbours (motion blur); a build check samples the scene."""
     if 'fr' not in X:
-        X['fr'] = sorted({f + d for f in map(int, ARGS[1].split(',')) if X['a'] <= f <= X['b'] for d in ((-1, 0, 1) if ARGS[0] == 'render' else (0,))}) if ARGS[0] in ('render', 'track') else sorted({X['a'], X['b'], *range(X['a'], X['b'], 24)})
+        X['fr'] = sorted({math.floor(f) + d for f in map(float, ARGS[1].split(',')) if X['a'] <= f <= X['b'] for d in ((-1, 0, 1, 2)[:3 + (f % 1 > 0)] if ARGS[0] == 'render' else (0,))}) if ARGS[0] in ('render', 'track') else sorted({X['a'], X['b'], *range(X['a'], X['b'], 24)})
     return X['fr']
 def ss(a, b, x): x = max(0, min(1, (x - a) / (b - a))); return x * x * x * (x * (6 * x - 15) + 10)
 def cl(x, a=0, b=1): return max(a, min(b, x))

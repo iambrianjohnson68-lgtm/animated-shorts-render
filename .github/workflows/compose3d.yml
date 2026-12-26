@@ -7,15 +7,16 @@ on:
       runs: {description: "render3d run ids, comma separated, later ones replace frames of earlier ones", required: true}
       span: {description: "first-last frame", default: "0-298"}
       stills: {description: "optional: only these frames as pictures", default: ""}
-      film: {description: "name in 3D-leg/sound", default: "penicillin"}
-      story: {description: "story folder with voice and timeline", default: "11_penicillin"}
+      film: {description: "name in 3D-leg/sound", default: "penicillin_3d"}
+      story: {description: "story folder with voice and timeline", default: "11_penicillin_3d"}
+      remap: {description: "1 = the runs hold frames on the clock of the scenes (half-size check)", default: "0"}
       scale: {description: "subtitle size: 0.5 = 540x960, 1 = 1080x1920", default: "0.5"}
 permissions: {contents: read, actions: read}
 jobs:
   film:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env: {RUNS: "${{ inputs.runs }}", SPAN: "${{ inputs.span }}", ST: "${{ inputs.stills }}", FILM: "${{ inputs.film }}", VIDEO: "${{ inputs.story }}", SC: "${{ inputs.scale }}", GH_TOKEN: "${{ github.token }}"}
+    timeout-minutes: 180
+    env: {RUNS: "${{ inputs.runs }}", SPAN: "${{ inputs.span }}", ST: "${{ inputs.stills }}", FILM: "${{ inputs.film }}", VIDEO: "${{ inputs.story }}", SC: "${{ inputs.scale }}", REMAP: "${{ inputs.remap }}", GH_TOKEN: "${{ github.token }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
