@@ -3,6 +3,20 @@ import os, re, subprocess, sys
 from pathlib import Path
 fr, cap, span, mix, out = sys.argv[1:6]; st = sys.argv[6] if len(sys.argv) > 6 else ''; a, b = map(int, span.split('-')); os.makedirs(out, exist_ok=True); run = lambda *x: subprocess.run(x, check=True)
 C = {int(re.findall(r'\d+', p.stem)[-1]): p for p in Path(cap).glob('*.png')}; os.makedirs('capn', exist_ok=True)
+# a memory: frames of an earlier scene come back, softer and paler, over later ones (3D-leg/memory/<film>.json)
+MEM = Path('3D-leg/memory') / f"{os.environ.get('FILM', '')}.json"
+if MEM.exists():
+    import json, numpy as np
+    from PIL import Image
+    rd = lambda n: np.asarray(Image.open(f'{fr}/{n:05d}.jpg').convert('RGB'), np.float32) / 255; s_ = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1, max(0, x)))
+    for m in json.load(open(MEM)):
+        (f0, f1), (s0, s1), fi, fo = m['frames'], m['from'], m['fade_in'], m['fade_out']; new = {}
+        for f in range(max(a, f0), min(b, f1) + 1):
+            if not os.path.exists(f'{fr}/{f:05d}.jpg'): continue
+            q = s0 + (s1 - s0) * (f - f0) / (f1 - f0); i = min(int(q), s1 - 1); g = rd(i) * (1 - q + i) + rd(i + 1) * (q - i); h_, w_ = g.shape[:2]; y, x = np.mgrid[0:h_, 0:w_]
+            lum = (g @ np.array([.2126, .7152, .0722], np.float32))[..., None]; g = (lum + (g - lum) * .55) * np.array([1.03, 1.0, .93], np.float32); edge = np.clip((np.hypot((x / w_ - .5) * 1.15, (y / h_ - .42) * 1.0) - .36) / .34, 0, 1)[..., None] ** 1.5; g = g + (np.array([.97, .94, .86], np.float32) - g) * edge * .8
+            k = s_((f - f0 + 1) / fi) * s_((f1 + 1 - f) / fo); new[f] = rd(f) * (1 - k) + g * k
+        for f, p in new.items(): Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{fr}/{f:05d}.jpg', quality=96, subsampling=0)
 need = [int(x) for x in st.split(',')] if st else list(range(a, b + 1)); miss = [f for f in need if not os.path.exists(f'{fr}/{f:05d}.jpg') or f not in C]; assert not miss, f'missing {miss[:9]}'
 for f in need: os.replace(C[f], f'capn/{f:05d}.png')
 if st:

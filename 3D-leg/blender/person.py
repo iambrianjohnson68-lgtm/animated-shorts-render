@@ -1,6 +1,7 @@
 """Acting toolkit for people made by people/make.py: load, pose, reach, face, gaze. Metres; the person faces -Y."""
 import math, os
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sc = bpy.context.scene
@@ -17,6 +18,10 @@ class Person:
         for p in s.pb: p.rotation_mode = 'QUATERNION'
         s.keys = [o.data.shape_keys.key_blocks for o in s.meshes if o.data.shape_keys]
         s.skin = s.body.data.materials[0].node_tree.nodes
+        for n in [n for o in s.meshes for m in o.data.materials if m and m.node_tree for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'casualsuit06_diffuse' in n.image.name and 'plain' not in n.image]:
+            im = n.image; w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); q = px.reshape(h, w, 4)      # no lettering on the T-shirt
+            for x0, x1, y0, y1 in ((.200, .325, .115, .165), (.445, .625, .120, .205), (.735, .760, .150, .180)): q[int((1 - y1) * h):int((1 - y0) * h), int(x0 * w):int(x1 * w)] = q[int(.80 * h), int(.10 * w)]
+            im.pixels.foreach_set(px); im.pack(); im['plain'] = 1
 
     def quiet(s, on):
         """While posing, the meshes are switched off so every step is instant."""

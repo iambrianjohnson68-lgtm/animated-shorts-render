@@ -199,13 +199,13 @@ def parent(kids, loc=(0, 0, 0), rot=(0, 0, 0), scale=1):
     return e
 
 
-def bottle(file, r=.03, h=.085, fill=1.0, liquid='#f0d890', cap='#b3141c', glow=0, lw=1.9):
-    """Medicine bottle: glass, liquid, cap, label. fill may be a function of t. Returns the group (origin at its foot)."""
+def bottle(file, r=.03, h=.085, fill=1.0, liquid='#f0d890', cap='#b3141c', glow=0, lw=1.9, shut=None):
+    """Medicine bottle: glass, liquid, cap, label. fill may be a function of t. shut(t): when the cap is on (a bottle that is being filled stands open). Returns the group (origin at its foot)."""
     gl = lathe([(.0001, 0), (r * .93, 0), (r, r * .10), (r, h * .68), (r * .90, h * .76), (r * .48, h * .84), (r * .46, h * .96), (r * .54, h * .97), (r * .54, h)], glass(), 'bottle'); lq, b = raw('liquid', Roughness=.1); b.inputs['Base Color'].default_value = rgb(liquid); b.inputs['Emission Color'].default_value = rgb(liquid); b.inputs['Emission Strength'].default_value = glow or .08
     L_ = lathe([(.0001, .0), (r * .9, .0), (r * .93, r * .08), (r * .93, h * .64), (.0001, h * .64)], lq, 'liq'); L_.location.z = r * .05
     if callable(fill): anim(L_, lambda t: dict(scale=(1, 1, max(.004, fill(t)))))
     else: L_.scale.z = max(.004, fill)
-    c = lathe([(.0001, h * 1.09), (r * .56, h * 1.09), (r * .62, h * 1.07), (r * .62, h * .95), (r * .5, h * .95)], mat('cap', cap, rough=.35), 'cap'); kids = [gl, L_, c]
+    c = lathe([(.0001, h * 1.09), (r * .56, h * 1.09), (r * .62, h * 1.07), (r * .62, h * .95), (r * .5, h * .95)], mat('cap', cap, rough=.35), 'cap'); shut and anim(c, lambda t: dict(hide=not shut(t))); kids = [gl, L_, c]
     if file: kids.append(label(file, r * 1.015, h * .34, h * .40, r * lw))
     return parent(kids)
 

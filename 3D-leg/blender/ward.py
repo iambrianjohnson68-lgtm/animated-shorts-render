@@ -1,6 +1,7 @@
 """Penicillin, the hospital ward. 15.7-20.9: the medicine works, but it is nearly used up; 24.1-27.3: day five, night, the bottle is empty and Ramesh is gone. Metres; his head lies towards +Y."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+from mathutils import Euler
 init(468, 822)
 NIGHT = lambda t: ss(23.9, 24.1, t); DAWN = lambda t: ss(17.35, 18.5, t) * (1 - NIGHT(t))
 DUSK = lambda t: ss(17.0, 17.3, t) * (1 - ss(17.45, 17.8, t))             # one night passes in a moment: "ek hi din mein"
@@ -33,11 +34,11 @@ r = Person('ramesh', '.w'); r.rig.rotation_mode = 'XYZ'; r.rig.rotation_euler = 
 m, b = raw('pyj', Roughness=.8); tc = E.nt.nodes.new('ShaderNodeTexCoord'); sp = E.nt.nodes.new('ShaderNodeSeparateXYZ'); E.nt.links.new(tc.outputs['UV'], sp.inputs[0]); E.nt.links.new(mixc(E.op('LESS_THAN', E.op('PINGPONG', E(sp.outputs[0]), .010), .0024), '#b4cbdb', '#3f6b99'), b.inputs['Base Color'])
 for o in r.meshes:
     if 'sweater' in o.name: o.data.materials.clear(); o.data.materials.append(m)
-    if 'pants' in o.name: o.hide_render = True
+    if 'pants' in o.name: o.data.materials.clear(); o.data.materials.append(m)
 def L0(p):                                                             # ill: head sunk to the side, arm held out for the needle
     p.turn('neck01', (1, 0, 0), 10); p.turn('head', (1, 0, 0), 12); p.turn('head', (0, 1, 0), -48); p.reach('R', (-.36, -.02, BZ + .20), (-.3, -1, -.3)); p.hand('R', (-.15, -1, .05), (0, 0, 1)); p.curl('R', (18, 20, 24, 28), 10); p.reach('L', (.27, -.10, BZ + .27), (1, .2, 0)); p.hand('L', (-.5, -1, 0), (0, 0, -1)); p.curl('L', (14, 16, 18, 20), 6)
 def L1(p):                                                             # better: head up from the pillow, smiling at the doctor
-    for b_, a_ in (('spine01', 13), ('spine02', 13), ('spine03', 12), ('neck01', 9), ('head', 5)): p.turn(b_, (1, 0, 0), a_)
+    for b_, a_ in (('spine01', 7), ('spine02', 8), ('spine03', 8), ('neck01', 9), ('head', 8)): p.turn(b_, (1, 0, 0), a_)
     p.turn('head', (0, 1, 0), -38); p.reach('R', (-.20, -.06, BZ + .30), (-1, -.2, -.1)); p.hand('R', (.6, -1, 0), (0, 0, -1)); p.curl('R', (14, 16, 18, 20), 6); p.reach('L', (.22, -.08, BZ + .30), (1, -.2, -.1)); p.hand('L', (-.6, -1, 0), (0, 0, -1)); p.curl('L', (14, 16, 18, 20), 6)
 def L2(p):                                                             # gone: still, face up
     p.turn('neck01', (1, 0, 0), 8); p.turn('head', (1, 0, 0), 4); p.turn('head', (0, 1, 0), -24); p.reach('R', (-.27, -.10, BZ + .27), (-1, .2, 0)); p.hand('R', (.3, -1, 0), (0, 0, -1)); p.curl('R', (18, 20, 22, 24), 8); p.reach('L', (.27, -.10, BZ + .27), (1, .2, 0)); p.hand('L', (-.3, -1, 0), (0, 0, -1)); p.curl('L', (18, 20, 22, 24), 8)
@@ -54,7 +55,11 @@ vs, k = [], 40
 for i in range(k + 1):
     for j in range(2 * k):
         th, ph = i / k * math.pi, j / k * math.pi; e_ = lambda c, e: math.copysign(abs(c) ** e, c); q = V((e_(math.sin(th) * math.cos(ph), .55) * .34, e_(math.sin(th) * math.sin(ph), .55) * .20, e_(math.cos(th), .8) * .08)); dent = math.exp(-(q.x / .11) ** 2 - ((q.y + .01) / .12) ** 2) * .045 if q.z > 0 else 0; vs.append((q.x, .78 + q.y, BZ + .055 + q.z - dent + noise.noise(q * 11) * .012))
-mesh('pillow', vs, [(i * 2 * k + j, (i + 1) * 2 * k + j, (i + 1) * 2 * k + (j + 1) % (2 * k), i * 2 * k + (j + 1) % (2 * k)) for i in range(k) for j in range(2 * k)], mat('pil', '#d5dde0', rough=.85))
+PI = mesh('pillow', vs, [(i * 2 * k + j, (i + 1) * 2 * k + j, (i + 1) * 2 * k + (j + 1) % (2 * k), i * 2 * k + (j + 1) % (2 * k)) for i in range(k) for j in range(2 * k)], mat('pil', '#d5dde0', rough=.85))
+UPP = lambda t: ss(17.5, 18.5, t) if t < 21 else 0                      # better: a second pillow under the first one, so he leans on it
+P2 = copy(PI, (0, 0, 0)); pv = V((0, .58, BZ + .03))                     # turns about its front edge
+def tilt(t): a = math.radians(24) * UPP(t); return dict(location=pv - Euler((a, 0, 0)).to_matrix() @ pv + V((0, .02, .05)) * UPP(t), rotation_euler=(a, 0, 0))
+anim(PI, tilt); anim(P2, lambda t: dict(location=(0, .06 * UPP(t), -.17 + .17 * UPP(t)), hide=UPP(t) < .02))
 vs, nx, ny = [], 110, 150
 for i in range(nx + 1):
     for j in range(ny + 1):
