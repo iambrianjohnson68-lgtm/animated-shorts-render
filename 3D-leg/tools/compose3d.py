@@ -10,6 +10,6 @@ if st:
     run('montage', *sum((['-label', str(f), f'{out}/{f:05d}.jpg'] for f in need), []), '-geometry', '360x640+3+3', '-tile', '6x', '-quality', '92', f'{out}/sheet.jpg'); sys.exit()
 w, h = subprocess.run(['identify', '-format', '%w %h', f'{fr}/{a:05d}.jpg'], capture_output=True, text=True, check=True).stdout.split()
 run('ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-start_number', str(a), '-i', f'{fr}/%05d.jpg', '-framerate', '30', '-start_number', str(a), '-i', 'capn/%05d.png', '-ss', f'{a / 30:.4f}', '-t', f'{(b - a + 1) / 30:.4f}', '-i', mix,
-    '-filter_complex', f'[0]scale=in_range=full:out_range=full,format=gbrp[v];[1]scale={w}:{h},format=gbrap[c];[v][c]overlay=format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[o]', '-map', '[o]', '-map', '2:a',
+    '-filter_complex', f'[0]scale=in_range=full:out_range=full,format=gbrp[v];[1]scale={w}:{h},format=gbrap[c];[v][c]overlay=format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[o]', '-map', '[o]', '-map', '2:a',
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '15', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-c:a', 'aac', '-ar', '48000', '-b:a', '224k', '-movflags', '+faststart', f'{out}/film.mp4')
 run('ffmpeg', '-v', 'error', '-y', '-i', f'{out}/film.mp4', '-vf', "select='not(mod(n,6))',scale=180:-2,tile=12x5", '-fps_mode', 'vfr', '-q:v', '3', f'{out}/sheet_%d.jpg')
