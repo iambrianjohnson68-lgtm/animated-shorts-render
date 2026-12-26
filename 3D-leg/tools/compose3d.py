@@ -16,7 +16,7 @@ if MEM.exists():
             q = s0 + (s1 - s0) * (f - f0) / (f1 - f0); i = min(int(q), s1 - 1); g = rd(i) * (1 - q + i) + rd(i + 1) * (q - i); h_, w_ = g.shape[:2]; y, x = np.mgrid[0:h_, 0:w_]
             lum = (g @ np.array([.2126, .7152, .0722], np.float32))[..., None]; g = (lum + (g - lum) * .55) * np.array([1.03, 1.0, .93], np.float32); edge = np.clip((np.hypot((x / w_ - .5) * 1.15, (y / h_ - .42) * 1.0) - .36) / .34, 0, 1)[..., None] ** 1.5; g = g + (np.array([.97, .94, .86], np.float32) - g) * edge * .8
             k = s_((f - f0 + 1) / fi) * s_((f1 + 1 - f) / fo); new[f] = rd(f) * (1 - k) + g * k
-        for f, p in new.items(): Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{fr}/{f:05d}.jpg', quality=96, subsampling=0)
+        for f, p in new.items(): Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{fr}/{f:05d}.jpg', quality=96, subsampling=2)   # same kind of JPEG as Blender writes: a change in the middle makes ffmpeg drop frames
 need = [int(x) for x in st.split(',')] if st else list(range(a, b + 1)); miss = [f for f in need if not os.path.exists(f'{fr}/{f:05d}.jpg') or f not in C]; assert not miss, f'missing {miss[:9]}'
 for f in need: os.replace(C[f], f'capn/{f:05d}.png')
 if st:
@@ -26,4 +26,5 @@ w, h = subprocess.run(['identify', '-format', '%w %h', f'{fr}/{a:05d}.jpg'], cap
 run('ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-start_number', str(a), '-i', f'{fr}/%05d.jpg', '-framerate', '30', '-start_number', str(a), '-i', 'capn/%05d.png', '-ss', f'{a / 30:.4f}', '-t', f'{(b - a + 1) / 30:.4f}', '-i', mix,
     '-filter_complex', f'[0]scale=in_range=full:out_range=full,format=gbrp[v];[1]scale={w}:{h},format=gbrap[c];[v][c]overlay=format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[o]', '-map', '[o]', '-map', '2:a',
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '15', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-c:a', 'aac', '-ar', '48000', '-b:a', '224k', '-movflags', '+faststart', f'{out}/film.mp4')
+n_ = int(subprocess.run(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f'{out}/film.mp4'], capture_output=True, text=True, check=True).stdout.strip().strip(',')); assert n_ == b - a + 1, f'{n_} frames in the film instead of {b - a + 1}'
 run('ffmpeg', '-v', 'error', '-y', '-i', f'{out}/film.mp4', '-vf', "select='not(mod(n,6))',scale=180:-2,tile=12x5", '-fps_mode', 'vfr', '-q:v', '3', f'{out}/sheet_%d.jpg')
