@@ -28,7 +28,7 @@ const Cap: React.FC = () => {
   const icon = <svg viewBox={o.icon === 'ecg' ? '0 0 136 100' : '0 0 100 100'} width={iw} height={ih} style={{overflow: 'visible', margin: `${-small * 0.2}px 0`, color: LIME, flex: 'none', transform: `scale(${0.7 + 0.3 * (1 - (1 - cl(a / 0.3)) ** 3)}) rotate(${-14 * (1 - cl(a / 0.3)) ** 2}deg)`}} stroke={LIME} fill="none" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round">{a > 0 && <Icon u={cl(a / 0.42)} t={a} />}</svg>;
   const side = o.right ? 'flex-end' : 'flex-start';
   return <AbsoluteFill style={{fontFamily: '"CapPop", "CapDeva", sans-serif', fontWeight: 800, letterSpacing: '-.012em', opacity: out}}>
-    <div style={{position: 'absolute', left: 0, width: 1025, top: 1244, transform: `translateY(-100%) translateY(${-14 * (1 - out)}px)`, display: 'flex', justifyContent: 'center'}}>
+    <div style={{position: 'absolute', left: 0, width: 1025, top: 1296, transform: `translateY(-50%) translateY(${-14 * (1 - out)}px)`, display: 'flex', justifyContent: 'center'}}>
       <div style={{position: 'relative', display: 'inline-flex', flexDirection: 'column', alignItems: side}}>
         <div style={{position: 'absolute', inset: '-90px -170px', background: 'radial-gradient(closest-side, rgba(4,10,6,.44), rgba(4,10,6,.24) 55%, rgba(4,10,6,0))', opacity: cl((t - o.s + 0.03) / 0.16)}} />
         <div style={{position: 'relative', display: 'flex', flexDirection: 'column', alignItems: side, filter: 'drop-shadow(0 0 2px rgba(0,0,0,.7)) drop-shadow(0 5px 12px rgba(0,0,0,.55))'}}>

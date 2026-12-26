@@ -32,7 +32,7 @@ def rgb(h):
     return (*[x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], 1)
 
 
-def mat(ob, name, image=None, tint=None, alpha=False, normal=None, hue=None, **kw):
+def mat(ob, name, image=None, tint=None, alpha=False, normal=None, hue=None, lift=None, **kw):
     ob.data.materials.clear(); m = bpy.data.materials.new(name); m.use_nodes = True; ob.data.materials.append(m); N, K = m.node_tree.nodes, m.node_tree.links
     b = N['Principled BSDF']
     for k, v in kw.items(): b.inputs[k.replace('_', ' ')].default_value = v
@@ -42,6 +42,8 @@ def mat(ob, name, image=None, tint=None, alpha=False, normal=None, hue=None, **k
         if alpha: K.new(t.outputs[1], b.inputs['Alpha'])
     if hue:                                                          # [hue shift, saturation, value]
         h = N.new('ShaderNodeHueSaturation'); K.new(out, h.inputs['Color']); h.inputs['Hue'].default_value, h.inputs['Saturation'].default_value, h.inputs['Value'].default_value = .5 + hue[0], hue[1], hue[2]; out = h.outputs[0]
+    if lift:                                                         # dark cloth -> light cloth, keeps the folds: [from, to, dark colour, light colour]
+        h = N.new('ShaderNodeValToRGB'); K.new(out, h.inputs[0]); e = h.color_ramp.elements; e[0].position, e[1].position = lift[0], lift[1]; e[0].color, e[1].color = rgb(lift[2]), rgb(lift[3]); out = h.outputs[0]
     if tint:
         x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.name = 'tint'; x.inputs[0].default_value = 1; x.inputs[7].default_value = tint if isinstance(tint, tuple) else rgb(tint)
         if out: K.new(out, x.inputs[6])
@@ -122,6 +124,45 @@ if P.get('cut'):
         t = max(0, min(1, .5 + (Vector(v) - j2).dot(ax) / .008)); g1.add([i], 1 - t, 'REPLACE'); g2.add([i], t, 'REPLACE')
     md = o.modifiers.new('arm', 'ARMATURE'); md.object = rig; print('CUT', mid, 'up', up, 'len', (c - a).length)
 
+# ---------- things worn on the head: follow the head bone
+def worn(name, vs, fs, **look):
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs], [], fs); o = bpy.data.objects.new(f'{NAME}.{name}', me); bpy.context.collection.objects.link(o); mat(o, o.name, **look)
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o.parent = rig; g = o.vertex_groups.new(name='head'); g.add(range(len(vs)), 1, 'REPLACE'); a = o.modifiers.new('arm', 'ARMATURE'); a.object = rig; return o
+def pipe(path, rad, seg=8, closed=False):
+    vs, fs, n = [], [], len(path)
+    for i, q in enumerate(path):
+        t = (path[(i + 1) % n if closed else min(n - 1, i + 1)] - path[(i - 1) % n if closed else max(0, i - 1)]).normalized(); a = t.cross(Vector((.21, .3, .93))).normalized(); b_ = t.cross(a); rr = rad[i] if isinstance(rad, list) else rad
+        vs += [q + (a * math.cos(k / seg * math.tau) + b_ * math.sin(k / seg * math.tau)) * rr for k in range(seg)]
+    for i in range(n if closed else n - 1):
+        for k in range(seg): j = (i + 1) % n; fs.append((i * seg + k, i * seg + (k + 1) % seg, j * seg + (k + 1) % seg, j * seg + k))
+    return vs, fs
+def merge(L):
+    V, F_ = [], []
+    for v, f in L: k = len(V); V += v; F_ += [tuple(i + k for i in q) for q in f]
+    return V, F_
+eL, eR = rig.data.bones['eye.L'].head_local.copy(), rig.data.bones['eye.R'].head_local.copy(); hc = Vector((0, eL.y + .092, eL.z)); ex = P.get('extras', {})
+if 'glasses' in ex:
+    y = eL.y - .034; L_ = []
+    for e in (eL, eR): L_.append(pipe([Vector((e.x * 1.04 + math.cos(k / 28 * math.tau) * .0225, y + abs(math.cos(k / 28 * math.tau)) * .0015, e.z - .003 + math.sin(k / 28 * math.tau) * .0205)) for k in range(28)], .0013, 8, True))
+    L_.append(pipe([Vector((x_, y - .002 + abs(x_) * .1, eL.z + .003 - x_ * x_ * 40)) for x_ in (-.0095, -.005, 0, .005, .0095)], .0012))
+    for sg in (1, -1): L_.append(pipe([Vector((sg * .053, y + .003, eL.z)), Vector((sg * .070, y + .012, eL.z + .001)), Vector((sg * .0775, y + .05, eL.z + .001)), Vector((sg * .078, y + .105, eL.z - .004)), Vector((sg * .076, y + .118, eL.z - .022))], .0012))
+    worn('glasses', *merge(L_), tint='#8a6a2a', Metallic=.9, Roughness=.25)
+def lathe(prof, c, squash=1.0, seg=48, tilt=0.0):
+    vs, fs = [], []
+    for rr, z in prof: vs += [c + Vector((math.cos(k / seg * math.tau) * rr * squash, math.sin(k / seg * math.tau) * rr + tilt * z, z)) for k in range(seg)]
+    for i in range(len(prof) - 1): fs += [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k) for k in range(seg)]
+    return vs, fs
+if 'helmet' in ex:                                                   # shallow steel helmet with a wide brim
+    c = hc + Vector((0, .012, .058)); vs, fs = lathe([(.158, -.004), (.160, .000), (.158, .005), (.135, .014), (.118, .026), (.112, .045), (.100, .066), (.078, .083), (.045, .094), (.012, .098), (.001, .098)], c, .93); worn('helmet', vs, fs, tint=ex['helmet'], Roughness=.55, Metallic=.3)
+    worn('strap', *pipe([Vector((sg_ * .083, hc.y - .03 + .02 * k_, c.z - .012 - .155 * k_)) for sg_, k_ in ((1, 0), (1, .45), (1, .8))] + [Vector((.045, hc.y - .055, c.z - .178)), Vector((0, hc.y - .062, c.z - .186)), Vector((-.045, hc.y - .055, c.z - .178))] + [Vector((-.083, hc.y - .03 + .02 * k_, c.z - .012 - .155 * k_)) for k_ in (.8, .45, 0)], .0035), tint='#4a3420', Roughness=.7)
+if 'turban' in ex:
+    L_ = [lathe([(.098, .03), (.092, .06), (.072, .085), (.035, .10), (.001, .103)], hc + Vector((0, .012, .02)), .92)]
+    for j in range(7):
+        ph = j * .9; L_.append(pipe([hc + Vector((math.cos(a_) * .100 * .93, .012 + math.sin(a_) * .106, .050 + j * .0085 + .018 * math.sin(a_ + ph))) for a_ in [k / 44 * math.tau for k in range(44)]], .0135 - j * .0006, 10, True))
+    worn('turban', *merge(L_), tint=ex['turban'], Roughness=.85)
+if 'bindi' in ex:
+    dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); ok, loc, nor, _ = ev.ray_cast(Vector((0, eL.y - .2, eL.z + .030)), Vector((0, 1, 0))); vs, fs = lathe([(.0045, 0), (.0040, .0006), (.0001, .0009)], Vector((0, 0, 0)), 1, 20); q_ = nor.to_track_quat('Z', 'Y'); worn('bindi', [loc + q_ @ v for v in vs], fs, tint='#c01020', Roughness=.4)
+
 # ---------- moustache: short strands grown from the skin between nose and lip
 if 'moustache' in P:
     q = P['moustache']; R = random.Random(5); dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg)
@@ -131,9 +172,9 @@ if 'moustache' in P:
     prof = [(z, hit(0, z)[1].y) for z in [lip.z + .001 * k for k in range(-8, 36)] if hit(0, z)[0]]
     tip = min(prof, key=lambda a: a[1])[0]; base = min((a for a in prof if lip.z - .004 < a[0] < tip), key=lambda a: -a[1])[0]
     print('NOSE tip %.4f, deepest point under it %.4f, lip %.4f' % (tip, base, lip.z))
-    vs, fs = [], []; W, top = q['width'] / 2, base + .003
+    vs, fs = [], []; W, top = q['width'] / 2, base + .003; TH = q.get('thick', 1.0)
     for _ in range(q['strands']):
-        x = R.uniform(-1, 1); s = abs(x); z = top - .010 * s ** 1.6 - R.uniform(0, .0075 * (1 - .45 * s)); ok, p, n, _i = hit(x * W, z)
+        x = R.uniform(-1, 1); s = abs(x); z = top - .010 * s ** 1.6 - R.uniform(0, .0075 * TH * (1 - .45 * s)); ok, p, n, _i = hit(x * W, z)
         if not ok: continue
         side = 1 if x > 0 else -1; d = (Vector((side * (.25 + .95 * s), 0, -.95 + .35 * s)) + n * .35 + Vector([R.gauss(0, .12) for _ in range(3)])).normalized()
         ln, r = R.uniform(.007, .0105) * (1 - .25 * s), .00016; a, prev = d.cross(n).normalized(), None
